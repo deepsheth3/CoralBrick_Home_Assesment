@@ -1,0 +1,16 @@
+matched requests: 205 (first turns 5, later turns with previous turn 200)
+
+first turns (n=5):
+  vllm    TTFT median     117 ms  p90    1352 ms  tokens median   1703  aggregate     4,540 tok/s (sum tokens / sum TTFT)
+  sglang  TTFT median     144 ms  p90     301 ms  tokens median   1699  aggregate    13,918 tok/s (sum tokens / sum TTFT)
+  turns with >=2,000 new tokens on both (n=2): vllm 6,139 tok/s vs sglang 16,359 tok/s
+  per-request TTFT ratio vllm/sglang: median 0.74
+
+later turns (n=200):
+  vllm    TTFT median     162 ms  p90    1421 ms  tokens median    523  aggregate     2,192 tok/s (sum tokens / sum TTFT)
+  sglang  TTFT median     157 ms  p90     278 ms  tokens median    564  aggregate     5,626 tok/s (sum tokens / sum TTFT)
+  turns with >=2,000 new tokens on both (n=20): vllm 2,281 tok/s vs sglang 11,236 tok/s
+  per-request TTFT ratio vllm/sglang: median 1.06
+later turns with >=1,000 new tokens: 58; vLLM stalled (TTFT>=1 s) 36, not stalled 22
+  not stalled: vLLM 6,317 tok/s vs SGLang same turns 7,195 tok/s
+  stalled:     vLLM 1,568 tok/s vs SGLang same turns 9,735 tok/s; vLLM excess over SGLang median 1183 ms

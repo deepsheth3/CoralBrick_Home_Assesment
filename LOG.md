@@ -12,6 +12,7 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 | Workload A built, vLLM cache check, SGLang smoke done; paused before baselines | 02:56 | 1 h 02 min |
 | SGLang parsers + checks, vLLM checks done; paused before baselines | 03:13 | 1 h 19 min |
 | runner + estimate prepared; waiting for go-ahead | 03:21 | 1 h 27 min |
+| six baseline runs done (03:45-06:06), report written | 06:10 | 4 h 16 min |
 
 ## Entries
 
@@ -239,3 +240,19 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Surprise: output throughput equals c=1 (183 tok/s). SGLang runs 2.9 requests on average (p50 3, max 8) with 4.2 queued
   (p50 5); vLLM c=8 ran 6.8 with 0.9 waiting. SGLang admits fewer sessions into its 136,703-token full-attention pool and
   queues the rest instead of preempting; queued sessions lose their radix-cached prefix (hit 18%) and re-prefill.
+
+### 2026-12-21 05:42-06:06: Baseline run 6: SGLang c=32 (results/20261221-0542-sglang-workloadA-c32/)
+- `scripts/run_baseline.sh sglang 32`. aiperf exit 0, GPU freed after. No OOM / CUDA errors in server.log.
+- 843 requests, 1 error (0.12%, "no parsed content", session 64 turn 28), 0 output-length mismatches. 34 sessions
+  measured, 3 fully completed.
+- Goodput 0.018 req/s (23/843). TTFT p50/p90/p99 34,567/76,369/110,280 ms. ITL p50/p90/p99 21.8/41.5/61.5 ms.
+  Output 291 tok/s. p90 SLOs NOT met.
+- Prefix-cache hit 14.7%, full-pool KV peak 100%, SWA pool peak 12.8%, 1 retraction ("KV cache pool is full. Retract
+  requests. #retracted_reqs: 1" at 05:53:57), running avg 6.7 / queue avg 23.4 (peak 29), mean GPU util 99%.
+
+### 2026-12-21 06:10: Baseline complete: results/baseline.md (table, bottlenecks, same-request TTFT, SWA pool)
+- At c=32 vLLM goodput 0.085 req/s vs SGLang 0.018 (4.7x); at c=8 0.363 vs 0.109. Both limited first by KV capacity:
+  vLLM preempts + re-prefills (ITL also breaks), SGLang queues at admission (TTFT breaks, throughput flat at c=8).
+- Surprise: vLLM c=1 has an intermittent ~1.2 s TTFT stall on 36 of 58 turns with >= 1,000 new tokens (not JIT; cause
+  not identified); without it vLLM prefill is ~12% slower per token than SGLang on the same turns.
+- SGLang --swa-full-tokens-ratio is 0.8 (from server_args); used SWA peak 9-13%. Not changed.
