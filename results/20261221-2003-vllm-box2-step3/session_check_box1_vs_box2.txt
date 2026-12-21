@@ -1,0 +1,2 @@
+box1: turns 45, hit turns 1-44 96.9%, max |hit-ideal| 0.003, ms/output token (turns >=1000 out) 5.44, total 202.4 s, turn-44 prompt 36233
+box2: turns 45, hit turns 1-44 96.9%, max |hit-ideal| 0.003, ms/output token (turns >=1000 out) 5.39, total 199.5 s, turn-44 prompt 36233

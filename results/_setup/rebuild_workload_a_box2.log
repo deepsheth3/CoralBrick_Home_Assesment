@@ -18,3 +18,12 @@ sweagent: 12 subsets x 13
   data/sweagent/qwen35_122b/swe-rebench-v2: kept so far 176, dropped 4
   data/sweagent/qwen36_27b/scale-swe: kept so far 189, dropped 4
   data/sweagent/qwen36_27b/swe-rebench-v2: kept so far 202, dropped 4
+  data/sweagent/qwen38_27b/scale-swe: kept so far 215, dropped 4
+  data/sweagent/qwen38_27b/swe-rebench-v2: kept so far 228, dropped 4
+  data/sweagent/qwen38_flash_next/scale-swe: kept so far 241, dropped 4
+  data/sweagent/qwen38_flash_next/scale-swe/thinking-low: kept so far 254, dropped 4
+  data/sweagent/qwen38_flash_next/scale-swe/thinking-medium: kept so far 267, dropped 4
+  data/sweagent/qwen38_flash_next/swe-rebench-v2: kept so far 280, dropped 4
+  data/sweagent/qwen38_flash_next/swe-rebench-v2/thinking-low: kept so far 293, dropped 4
+  data/sweagent/qwen38_flash_next/swe-rebench-v2/thinking-medium: kept so far 306, dropped 4
+DONE kept=306 dropped=4

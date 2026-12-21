@@ -50,13 +50,14 @@ elif mode == "run":
                         stream_options={"include_usage": True})
             req = urllib.request.Request(f"http://localhost:{port}/v1/chat/completions", json.dumps(body).encode(),
                                          {"Content-Type": "application/json"})
-            t0 = time.time(); t_first = t_last = None; parts, usage = [], None
+            t0 = time.time(); t_first = t_last = t_any = t_end = None; parts, usage = [], None
             with urllib.request.urlopen(req, timeout=900) as resp:
                 for raw in resp:
                     line = raw.decode().strip()
                     if not line.startswith("data:") or line == "data: [DONE]":
                         continue
                     obj = json.loads(line[5:])
+                    t_end = time.time(); t_any = t_any or t_end  # first chunk of any kind (vLLM: role chunk after prefill)
                     usage = obj.get("usage") or usage
                     for ch in obj.get("choices") or []:
                         d = ch.get("delta") or {}
@@ -67,7 +68,10 @@ elif mode == "run":
             comp = usage["completion_tokens"]
             rec = {"session": sid, "turn_line0": int(i), "prompt_tokens": usage["prompt_tokens"], "completion_tokens": comp,
                    "ttft_s": round(t_first - t0, 3) if t_first else None,
-                   "decode_tok_s": round((comp - 1) / (t_last - t_first), 1) if t_first and t_last > t_first else None,
+                   # decode rate timed from the first chunk of any kind to the last chunk; visible-text timing is
+                   # unusable because the tool-call parser emits a whole tool call at the end
+                   "decode_tok_s": round(comp / (t_end - t_any), 1) if t_end and t_end > t_any else None,
+                   "first_chunk_s": round(t_any - t0, 3) if t_any else None,
                    "text": "".join(parts)}
             f.write(json.dumps(rec) + "\n"); f.flush()
             print(f"{sid[:8]} turn {i:>3} prompt {rec['prompt_tokens']:6d} out {comp:3d} ttft {rec['ttft_s']}s decode {rec['decode_tok_s']} tok/s", flush=True)
@@ -85,8 +89,9 @@ elif mode == "cmp":
     for k in keys:
         ta, tb = tok.encode(a[k]["text"], add_special_tokens=False), tok.encode(b[k]["text"], add_special_tokens=False)
         if ta == tb:
-            exact += 1; div.append(len(ta))  # no divergence within the output
-        else:
+            exact += 1
+        else:  # first differing token index (or the shorter length if one is a prefix of the other)
             div.append(next((j for j, (x, y) in enumerate(zip(ta, tb)) if x != y), min(len(ta), len(tb))))
     print(json.dumps({"pairs": len(keys), "exact_match": exact, "exact_match_rate": round(exact / len(keys), 3),
-                      "median_first_divergence_token": st.median(div), "first_divergence_tokens": sorted(div)}))
+                      "mismatches": len(div), "median_first_divergence_token_in_mismatches": st.median(div) if div else None,
+                      "first_divergence_tokens": sorted(div)}))

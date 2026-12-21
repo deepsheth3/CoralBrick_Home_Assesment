@@ -344,3 +344,43 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   bench venv synced to box-1 freeze (0 diffs); evalplus in its own venv.
 - Workload A: Mac -> box upload ran at ~0.5 MB/s (2.3 GB would take > 1 h), so it is rebuilt on the box with
   scripts/build_workload_a.py and verified byte-for-byte against configs/workload_a_sessions.sha256 (box-1 checksums).
+
+### Retroactive experiment records (format: hypothesis / one change / result / verdict)
+**Iteration 1 (2026-12-21 box 1): SGLang --swa-full-tokens-ratio 0.1**
+- Hypothesis: SGLang's c=8 KV limit is its 136,703-token full-attention pool; the sliding-window pool is mostly idle
+  (peak 9-13%), so moving memory from SWA to full raises admitted sessions, cache hit and goodput.
+- One change: --swa-full-tokens-ratio 0.8 (default) -> 0.1 (full pool 223,695 tokens, SWA pool 22,369).
+- Result: first 600 s: 60% good requests vs 37% baseline, TTFT p50 383 vs 7,033 ms, ITL p90 35.6 vs 23.5 ms. Then a
+  9-minute scheduler stall (GPU idle, requests outstanding, TTFT up to 626 s). c=32 aborted.
+- Verdict: diagnostic (mechanism confirmed for the first 10 min; configuration unstable, stall cause not identified;
+  the "SWA pool exhausted" explanation is NOT supported: scheduler-log SWA peak was 10,290 tokens = 46%).
+**Iteration 1b (2026-12-21 box 1): SGLang --swa-full-tokens-ratio 0.2**
+- Hypothesis: same as above, with a ~2x worst-case SWA margin it stays stable and improves c=8 goodput.
+- One change: --swa-full-tokens-ratio 0.8 -> 0.2 (full pool 205,054 tokens, SWA pool 41,010).
+- Result: c=8 stable; goodput 0.109 -> 0.178 req/s (+63%), good 26% -> 36%, TTFT p50 11.2 -> 6.8 s, running avg 2.9 -> 4.6,
+  ITL p90 25.0 -> 30.6 ms (worse). c=32: goodput 0.018 -> 0.022, TTFT p90 76 -> 56 s, ITL p90 41.5 -> 60.0 ms.
+- Verdict: confirmed for c=8 goodput (stable, +63%); p90 SLOs still missed; ITL got worse; SGLang still below vLLM
+  (0.178 vs 0.363 req/s at c=8).
+
+### 2026-12-21 20:03-20:28 UTC: Box 2 step 3: stock vLLM parity + BF16 accuracy reference (results/20261221-2003-vllm-box2-step3/)
+- Server: `vllm serve /workspace/models/gpt-oss-120b --max-model-len 131072` (same as box-1 baseline). Startup 309 s (first start,
+  FlashInfer JIT + graph capture 128 s).
+- Parity vs box 1: weights 61.43 GiB (same), KV 9.91 GiB = 256,348 tokens (same, 0% difference).
+- One-session check b77701ed: hit (turns 1-44) 96.9% vs 96.9%; max |hit-ideal| 0.003 vs 0.003; 5.39 vs 5.44 ms/output token
+  (turns with >= 1,000 output tokens); total 199.5 vs 202.4 s. Verdict: box 2 matches box 1 (diagnostic).
+- Workload A data rebuilt on the box: 306/306 SHA-256 match box 1, manifest identical, order file identical (empty diff),
+  17,531 request bodies.
+- BF16 accuracy reference (temperature 0, reasoning_effort low), run twice:
+  - HumanEval+ (evalplus 0.3.1, 164 problems, 16 concurrent): run 1 base 0.915 (150) / plus 0.854 (140);
+    run 2 base 0.902 (148) / plus 0.829 (136). Only 1/164 responses identical between runs; 14 problems flip on base,
+    20 on base+plus. Noise floor: 2 problems (base), 4 (plus).
+  - Long-context fidelity (configs/accuracy_longctx_turns.tsv: 40 Workload A turns, seed 20261221, 16 in 20-32K, 14 in
+    32-64K, 10 in 64-120K by server prompt_tokens; 128 max tokens, one at a time): run 1 vs run 2 exact match 32/40 (80%);
+    8 mismatches diverge at token 1-40 (median 13). Run 2 hit the prefix cache (run 1 cold).
+  - Single-request decode (median tok/s, run 1 / run 2): 20-32K 207 / 206; 32-64K 194 / 193; 64-120K 178 / 178.
+- Surprises / fixes: (1) HumanEval extraction v1 took the FIRST fenced block (often pseudocode) -> 0.494; re-extracted from
+  saved raw responses (python block defining the entry point) -> 0.915. v1 files kept in accuracy/superseded_extraction_v1/.
+  (2) Long-context decode timing v1 timed from the first VISIBLE text; the tool-call parser emits a whole tool call at the end,
+  giving impossible 584 tok/s. Fixed to time first chunk of any kind -> last chunk; pass 1 re-run (v1 kept in
+  accuracy/superseded_decode_timing_v1/). (3) cmp v1 mixed identical-pair lengths into the divergence median; fixed.
+  (4) Batched temperature-0 generation is not deterministic (1/164 identical HumanEval responses).
