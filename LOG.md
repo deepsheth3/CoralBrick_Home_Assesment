@@ -218,3 +218,13 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Prefix-cache hit 12.4%, peak KV usage 99.98%, preemptions 55, waiting queue peak 25, mean GPU util 91%.
 - Surprise: output throughput rises only 1.55x from c=8 (246 -> 382 tok/s) while goodput falls 4x; most of the extra
   load waits in the queue (TTFT p50 22 s) and evicts the prefix cache.
+
+### 2026-12-21 04:56-05:19: Baseline run 4: SGLang c=1 (results/20261221-0456-sglang-workloadA-c1/)
+- `scripts/run_baseline.sh sglang 1`. aiperf exit 0, GPU freed after. No OOM / CUDA errors in server.log.
+- 217 requests, 0 errors, 0 output-length mismatches. Same sessions as vLLM c=1 (positions 2-6), 4 fully completed.
+- Goodput 0.180 req/s (216/217 met both SLOs). TTFT p50/p90/p99 160/277/407 ms. ITL p50/p90/p99 4.49/5.14/5.27 ms.
+  Output 183 tok/s. Both p90 SLOs met.
+- Prefix-cache hit 97.1%, peak full-pool KV usage 58% (of 136,703 tokens), SWA pool peak 0.4%, retractions 0, queue 0,
+  mean GPU util 88%.
+- vs vLLM c=1 on the same sessions: TTFT p90 277 vs 1,419 ms (SGLang prefill of new tokens is faster, matching the
+  single-session fit: ~16K vs ~2K tok/s effective), ITL p50 4.49 vs 4.74 ms.
