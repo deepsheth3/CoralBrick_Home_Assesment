@@ -442,3 +442,14 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   Waiting peak 6. Stable (max TTFT 12.3 s). Mean GPU util 84%.
 - Verdict: falsified. c=16 refills the KV cache (99%), the cache hit drops (98% -> 74%), and both p90 SLOs are missed
   (TTFT 2.6 s, ITL 46.5 ms). FP8 headline concurrency = c=8. ITL p90 > 25 ms keeps Run D (session cap) in the plan.
+
+### 2026-12-21 22:01-22:24 UTC: Stock vLLM c=8 repeat on box 2 (results/20261221-2201-vllm-box2-repeat-workloadA-c8/)
+- Hypothesis: run-to-run spread of the stock c=8 measurement is small relative to the FP8 effect.
+- One change: none (repeat of Run A). `run_baseline.sh vllm 8 box2-repeat`.
+- Result: 787 requests, 1 error. Goodput 0.389 req/s (60% good) vs Run A 0.268 (45%) and box 1 0.363 (59%).
+  TTFT p50/p90/p99 325/9,719/15,267 ms (Run A 354/9,320/14,639). ITL p50/p90/p99 11.9/35.9/73.8 ms (Run A 12.3/38.2/73.2).
+  Output 255 tok/s (238). Cache hit 44.2% (47.6%). Peak KV 100%. Preemptions 1 (0). Stable (max TTFT 28.2 s).
+- Verdict: diagnostic. Stock c=8 goodput spread is large (0.268 vs 0.389: 45% between repeats; box 1 0.363 sits between);
+  TTFT p90 and ITL p90 repeat within 4-6%. FP8 c=8 goodput (1.176) is 3x the highest stock value, far outside the spread.
+  Goodput near the SLO boundary is sensitive to which requests land just under/over the thresholds; tails are the
+  steadier comparison.

@@ -1,0 +1,13 @@
+{
+  "swa_usage_peak_scheduler": null,
+  "swa_usage_peak_time_utc": null,
+  "swa_usage_peak_batch": null,
+  "swa_peak_tokens": null,
+  "full_usage_peak_scheduler": null,
+  "scheduler_batch_lines": 0,
+  "gpu_idle_stretches_in_window": [],
+  "idle_stretches_with_requests_outstanding": 0,
+  "requests_ttft_over_60s": 0,
+  "max_ttft_s": 28.2,
+  "stable": true
+}
