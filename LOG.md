@@ -292,3 +292,17 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   (~2x that worst case) and ~205K full-attention tokens.
 - Runs: `run_baseline.sh sglang <c> swa0.2 --swa-full-tokens-ratio 0.2`. c=32 only if c=8 is stable (no GPU-idle stretch
   while requests are outstanding, no TTFT > 60 s). If it stalls: stop, no other ratio.
+
+### 2026-12-21 07:01: Pool check, ratio 0.2 (results/20261221-0701-sglang-swa0.2-poolcheck/)
+- Full-attention pool 205,054 tokens (+50% vs 136,703), SWA pool 41,010 tokens, KV memory 8.45 GB. Clean startup.
+
+### 2026-12-21 07:02-07:25: Iteration 1b run: SGLang swa0.2 c=8 (results/20261221-0702-sglang-swa0.2-workloadA-c8/) - STABLE
+- `run_baseline.sh sglang 8 swa0.2 --swa-full-tokens-ratio 0.2`. aiperf exit 0, GPU freed, no server errors.
+- 603 requests, 1 error ("no parsed content", 0.17%), 6 sessions fully completed.
+- Goodput 0.178 req/s (217/603 = 36%). TTFT p50/p90/p99 6,826/16,444/22,229 ms. ITL p50/p90/p99 11.7/30.6/62.9 ms.
+  Output 202 tok/s. Cache hit 32.0%. Full-pool peak 100%. Mean GPU util 99%.
+- Stability (scripts/stability_check.py): no GPU-idle stretch >= 20 s in the window, 0 requests with TTFT > 60 s
+  (max 26.5 s). True SWA peak from the scheduler's per-batch log: 25% of 41,010 = 10,252 tokens (Prefill batch, 07:09:18).
+- Note on the 0.1 stall hypothesis: the scheduler-log SWA peak at 0.1 was 10,290 tokens (46% of 22,369), about the same
+  absolute peak as the baseline (9,843) and here (10,252). The 0.1 pool never filled, so "SWA pool exhausted" is NOT
+  supported by the data; the 0.1 stall cause remains unidentified.
