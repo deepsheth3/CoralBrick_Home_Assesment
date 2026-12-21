@@ -521,3 +521,17 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   changes long-context wording a lot (6/40 vs FLASH reference), so lexical agreement vs FLASH BF16 overstates dtype effects;
   most of int4's decode slowdown is the Triton kernel, not dequantization. Control clean on BF16 -> int4 + skip
   sliding_window (step 5) stays in the plan.
+
+### 2026-12-21 23:33-23:37 UTC: KV ladder: plain FP8 recall v2 (results/20261221-2333-vllm-kvladder-fp8/)
+- Result: 32/40 (= BF16 32/40); by bucket 14/16, 12/14, 6/10 (BF16 identical); by depth 0.1 7/13, 0.5 8/9, 0.9 17/18
+  (BF16 9/13, 8/9, 15/18). Flips vs BF16: lost 3 (fe742a8e/t10 20-32K d0.5, 64d1371b/t42 32-64K d0.1, 19d8dcbc/t99 64-120K
+  d0.1), gained 3 (33a569bc/t24, 10b548bb/t44, 2812ace9/t74). Startup 121 s.
+- Verdict: confirmed: FP8 KV recall equals BF16 (wording drifts, retrieval does not).
+
+### 2026-12-21 23:38 UTC: KV ladder rung: fp8 + --kv-cache-dtype-skip-layers sliding_window (hypothesis logged before the run)
+- Hypothesis: gpt-oss alternates 18 sliding-window (128-token window) and 18 full-attention layers. Keeping the sliding-window
+  layers' KV at BF16 and quantizing only the full-attention layers to FP8 (a) costs almost no capacity, because sliding-window
+  KV is bounded at ~128 tokens per request, so capacity stays >= 1.9x BF16; and (b) moves long-context agreement and recall
+  closer to BF16 than plain FP8, if part of FP8's drift comes from the sliding-window layers.
+- One change vs plain FP8: --kv-cache-dtype-skip-layers sliding_window (flag verified in --help: "Layer patterns to skip KV
+  cache quantization. Accepts layer indices ... or attention type names (e.g., 'sliding_window')").

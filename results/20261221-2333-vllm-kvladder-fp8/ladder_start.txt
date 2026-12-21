@@ -1,0 +1,8 @@
+label=fp8 flags=--kv-cache-dtype fp8 startup_s=121 healthy=1
+(APIServer pid=29489) INFO 12-21 23:33:30 [startup.py:96] non-default args: {'model_tag': '/workspace/models/gpt-oss-120b', 'model': '/workspace/models/gpt-oss-120b', 'max_model_len': 131072, 'kv_cache_dtype': 'fp8'}
+(APIServer pid=29489) INFO 12-21 23:33:31 [cache.py:517] Using fp8 data type to store kv cache. It reduces the GPU memory footprint and boosts the performance. Meanwhile, it may cause accuracy drop without a proper scaling factor
+(EngineCore pid=29807) INFO 12-21 23:34:14 [utils.py:415]   attention |    36 | FLASH_ATTN [kv_cache=fp8]                         | model.layers.[0-35].attn.attn
+(EngineCore pid=29807) INFO 12-21 23:34:16 [gpu_worker.py:866] Available KV cache memory: 14.06 GiB
+(EngineCore pid=29807) INFO 12-21 23:34:57 [kv_cache_utils.py:1218] GPU KV cache size: 512,697 tokens, Maximum concurrency for 131,072 tokens per request: 3.91x
+(EngineCore pid=29807) INFO 12-21 23:34:57 [extensible_kv_cache.py:546] Extended KV cache to 9024 blocks (9.91 GiB).
+gpu_mem_after_MiB=0
