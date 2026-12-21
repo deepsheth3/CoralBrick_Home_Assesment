@@ -13,6 +13,7 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 | SGLang parsers + checks, vLLM checks done; paused before baselines | 03:13 | 1 h 19 min |
 | runner + estimate prepared; waiting for go-ahead | 03:21 | 1 h 27 min |
 | six baseline runs done (03:45-06:06), report written | 06:10 | 4 h 16 min |
+| iteration 1 c=8 (invalid, stall), c=32 aborted; stopped | 06:45 | 4 h 51 min |
 
 ## Entries
 
@@ -267,3 +268,18 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   Runs: `run_baseline.sh sglang 8 swa0.1 --swa-full-tokens-ratio 0.1`, same for 32.
 - Pool check (results/20261221-0612-sglang-swa0.1-poolcheck/): full pool 223,695 tokens (+64%, was 136,703), SWA pool
   22,369 tokens (was 109,362), KV memory unchanged at 8.45 GB. Matches the prediction. No errors at startup.
+
+### 2026-12-21 06:14-06:38: Iteration 1 run: SGLang swa0.1 c=8 (results/20261221-0614-sglang-swa0.1-workloadA-c8/) - INVALID (server stall)
+- `run_baseline.sh sglang 8 swa0.1 --swa-full-tokens-ratio 0.1`. aiperf exit 0, 0 errors, GPU freed after.
+- 442 requests; goodput 0.198 req/s (258/442 = 58%); TTFT p50/p90/p99 410/12,744/488,186 ms; ITL p50/p90/p99
+  11.8/35.6/99.3 ms; output 120 tok/s; cache hit 49.3%; full-pool peak 100%; SWA-pool peak 46% (baseline 9%);
+  running avg 4.86 / queue avg 1.55; 0 retractions; mean GPU util 50% (baseline 98%).
+- STALL: GPU <10% util 06:26:08-06:34:55. SGLang scheduler log silent 06:26:10-06:26:50; afterwards #running-req 0,
+  #queue-req 0 and full KV usage 0.94 -> 0.05, while AIPerf had ~8 requests outstanding (HTTP 200 already sent). Those
+  requests reached the scheduler one at a time minutes apart (06:26:53, 06:27:30, 06:30:34, 06:34:54); 10 requests had
+  TTFT > 60 s (max 626 s). Cause not identified. Leading hypothesis (unproven): the 22,369-token SWA pool; one 8,192-token
+  prefill chunk is ~37% of it and SWA usage was 40-44% just before the stall.
+- First 600 s only (before the stall): 433 requests, 60% good (baseline c=8 first 600 s: 363, 37%), TTFT p50/p90
+  383/11,890 ms (baseline 7,033/16,844), ITL p50/p90 11.9/35.6 ms (baseline 10.6/23.5), output tokens +10%.
+- Stopped per safeguard 2 (implausible result). The c=32 run had started at 06:38 and was stopped by hand within ~1 min
+  (before measurement): folder renamed 20261221-0638-sglang-swa0.1-workloadA-c32-ABORTED. Nothing retried or changed.
