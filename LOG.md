@@ -176,3 +176,10 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - c=8 / c=32 are modeled, not measured (assumption: decode step time at batch 8-10 is 1.5-2.5x batch 1; KV caps resident
   sessions at ~10 on vLLM and ~5 on SGLang for ~26-29K-token average contexts): vLLM ~2.5-4 h each, SGLang ~3.5-5 h each.
 - Conclusion: full replays (~35-40 h for 6 runs) are not feasible; fixed 20-min windows instead.
+
+### 2026-12-21 03:24: Change (user approved): seeded shuffled session order for all baseline runs
+- configs/workload_a_order.tsv (seed 20261221), applied via numbered symlinks in /workspace/data/workload_a/ordered
+  (raw-payload loads files in name order; --dataset-sampling-strategy sequential).
+- Reason: configs/workload_a_sessions.tsv (manifest) is grouped by subset, so a 20-minute window at c=1 (~8 sessions)
+  would cover only the first subset (openhands/deepseek_v4_flash_0731/scale-swe). Same order on both engines.
+- Baseline plan: run_baseline.sh vLLM c=1, c=8, c=32, then SGLang c=1, c=8, c=32; no flag changes between runs.
