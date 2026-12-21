@@ -1,0 +1,55 @@
+{
+  "request": {
+    "model": "/workspace/models/gpt-oss-120b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write a Python function that returns the n-th Fibonacci number iteratively. Code only."
+      }
+    ],
+    "reasoning_effort": "low",
+    "max_tokens": 512
+  },
+  "response": {
+    "id": "chatcmpl-90397c7f1fdd66d3",
+    "object": "chat.completion",
+    "created": 1797820106,
+    "model": "/workspace/models/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Return the n\u2011th Fibonacci number using an iterative approach.\n    F(0) = 0, F(1) = 1, F(2) = 1, ...\n\n    Parameters\n    ----------\n    n : int\n        Index of the desired Fibonacci number (must be >= 0).\n\n    Returns\n    -------\n    int\n        The n\u2011th Fibonacci number.\n    \"\"\"\n    if n < 0:\n        raise ValueError(\"n must be a non\u2011negative integer\")\n    if n == 0:\n        return 0\n    a, b = 0, 1  # F(0), F(1)\n    for _ in range(1, n):\n        a, b = b, a + b\n    return b\n```",
+          "refusal": null,
+          "audio": null,
+          "function_call": null,
+          "reasoning": "Provide code."
+        },
+        "logprobs": null,
+        "finish_reason": "stop",
+        "stop_reason": null,
+        "token_ids": null,
+        "routed_experts": null,
+        "weight_versions": null
+      }
+    ],
+    "service_tier": null,
+    "system_fingerprint": "vllm-0.35.0-db1b6adc",
+    "usage": {
+      "prompt_tokens": 84,
+      "total_tokens": 271,
+      "completion_tokens": 187,
+      "completion_tokens_details": {
+        "reasoning_tokens": 3
+      }
+    },
+    "prompt_logprobs": null,
+    "prompt_token_ids": null,
+    "prompt_text": null,
+    "kv_transfer_params": null,
+    "ec_transfer_params": null,
+    "metrics": null
+  },
+  "latency_s": 1.3493127822875977
+}

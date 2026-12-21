@@ -1,0 +1,7 @@
+subagent join: 858 spawn windows (847 claude, 11 codex), 805 children matched (623 claude, 182 codex), 203 ambiguous (tightest window kept), 237 windows matched no child (27.6%), 0 grandchildren kept as standalone traces
+== tracelab: sessions=3460 requests=357148 median_turns_per_session=20
+  limit  32768: sessions kept 799/3460 (23.1%), requests kept 4444/357148 (1.2%); kept req len median 17576 p90 27156 max 32761; median turns 3
+  limit  65536: sessions kept 1560/3460 (45.1%), requests kept 18272/357148 (5.1%); kept req len median 29108 p90 51128 max 65419; median turns 7
+  limit 131072: sessions kept 2437/3460 (70.4%), requests kept 52524/357148 (14.7%); kept req len median 46986 p90 91386 max 131033; median turns 12
+  all requests: median 124653 p90 257647 max 1006146
+  per-session peak: median 73596 p90 233648 max 1006146 min 571

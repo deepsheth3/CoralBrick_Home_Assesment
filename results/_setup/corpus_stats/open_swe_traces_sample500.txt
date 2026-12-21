@@ -1,0 +1,9 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+openhands: 14 subsets x 18 sessions
+sweagent: 12 subsets x 21 sessions
+== open-swe-traces sample: sessions=504 requests=27295 median_turns_per_session=47
+  limit  32768: sessions kept 200/504 (39.7%), requests kept 5233/27295 (19.2%); kept req len median 13284 p90 23877 max 32665; median turns 25
+  limit  65536: sessions kept 405/504 (80.4%), requests kept 17526/27295 (64.2%); kept req len median 22818 p90 46573 max 65452; median turns 38
+  limit 131072: sessions kept 501/504 (99.4%), requests kept 26842/27295 (98.3%); kept req len median 28740 p90 62819 max 123181; median turns 47
+  all requests: median 29053 p90 64050 max 172975
+  per-session peak: median 40240 p90 80873 max 172975 min 5606

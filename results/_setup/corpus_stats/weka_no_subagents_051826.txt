@@ -1,0 +1,6 @@
+== weka /workspace/data/cc-traces-weka-no-subagents-051826/traces.jsonl: sessions=98 requests=22822 median_turns_per_session=110
+  limit  32768: sessions kept 0/98 (0.0%), requests kept 0/22822 (0.0%)
+  limit  65536: sessions kept 2/98 (2.0%), requests kept 48/22822 (0.2%); kept req len median 54486 p90 62864 max 63416; median turns 24
+  limit 131072: sessions kept 23/98 (23.5%), requests kept 1212/22822 (5.3%); kept req len median 64972 p90 106689 max 128347; median turns 36
+  all requests: median 182318 p90 526458 max 953079
+  per-session peak: median 215492 p90 592670 max 953079 min 55727
