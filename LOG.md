@@ -412,3 +412,15 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   cause accuracy drop without a proper scaling factor"; all 36 attention layers FLASH_ATTN [kv_cache=fp8] (BF16 stock:
   FLASH_ATTN), i.e. sinks + sliding-window layers run in FP8 with the same backend; no fallback, no errors.
 - KV capacity 512,697 tokens (2.00x of 256,348) in the same 9.91 GiB.
+
+### 2026-12-21 21:07-21:15 UTC: Iteration 2 accuracy: FP8 KV vs BF16 (results/20261221-2103-vllm-fp8kv-accuracy/accuracy/)
+- Hypothesis: FP8 KV (no calibrated scales) keeps code accuracy within the BF16 noise and long-context outputs near the
+  BF16 cold-vs-cold floor.
+- One change: --kv-cache-dtype fp8 (stock otherwise).
+- Result: HumanEval+ base 149 / plus 137 (BF16 runs 150, 148 / 140, 136): within noise. Long-context vs BF16 run 1:
+  4/40 exact (10%) vs floor 77.5%; 36 mismatches diverge at tokens 0-69 (median 6 vs floor 14). No empty or garbled output;
+  outputs stay on the same reasoning with different wording (median 105 vs 114 output tokens). Single-request decode:
+  210 / 204 / 190 tok/s vs BF16 208 / 195 / 179 (20-32K / 32-64K / 64-120K): +1% / +4% / +6%.
+- Verdict: HumanEval accuracy confirmed (within noise). Long-context: lexical agreement falls well below the floor (falsified
+  for "near the floor"), but not broken under the revised rule (exact >= 25% OR median divergence > 3 tokens; median 6), so
+  the plan continues. Ship-readiness needs a task-level long-context check, not just token agreement.
