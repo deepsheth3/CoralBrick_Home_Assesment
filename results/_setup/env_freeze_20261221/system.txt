@@ -1,0 +1,9 @@
+driver: 595.91.07
+gpu: NVIDIA H100 80GB HBM3, 81559 MiB, 9.0
+Cuda compilation tools, release 13.2, V13.2.86
+Build cuda_13.2.r13.2/compiler.37953736_0
+uv: uv 0.14.0 (x86_64-unknown-linux-gnu)
+Linux 5da5c3132e29 6.8.0-138-generic #138~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug  7 13:43:15 UTC  x86_64 x86_64 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+model: openai/gpt-oss-120b rev b5c939de8f754692c1647ca79fbf85e8c1e70f8a (HF-format files only)
+corpus for Workload A: nvidia/Open-SWE-Traces rev ff9795fd83e47a856aacbbe8c3775ba5ec3100c8

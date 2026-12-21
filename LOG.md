@@ -15,6 +15,7 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 | six baseline runs done (03:45-06:06), report written | 06:10 | 4 h 16 min |
 | iteration 1 c=8 (invalid, stall), c=32 aborted; stopped | 06:45 | 4 h 51 min |
 | iteration 1b (ratio 0.2) c=8 + c=32 done; stopped | 07:52 | 5 h 58 min |
+| instance retired (backup + env freeze done) | 07:57 | 6 h 03 min |
 
 ## Entries
 
@@ -323,3 +324,13 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   cache hit 18% -> 32%, output 183 -> 202 tok/s; ITL p90 25.0 -> 30.6 ms (worse). p90 SLOs still not met.
 - c=32: goodput 0.018 -> 0.022 req/s; TTFT p90 76 -> 56 s; ITL p90 41.5 -> 60.0 ms (worse); output 291 -> 299 tok/s.
 - True SWA peaks (scheduler log) are ~10K tokens at c=8 and ~14K at c=32 for every ratio; 0.2's 41K pool keeps >2x margin.
+
+## 2026-12-21 07:57: Instance 80.188.223.202 retired; work continues on a new H100 on 2026-12-21
+- Environment frozen in results/_setup/env_freeze_20261221/ (pip freeze per venv, nvidia-smi, nvidia-smi -q, driver
+  595.91.07 / CUDA 13.2, nvcc 13.2.86, uv 0.14.0, Ubuntu 24.04.5 container, model + corpus revisions).
+- Full repo (.git included) and /workspace/data/workload_a (306 session files + 306 ordered symlinks) copied to the Mac.
+  The ordered/ symlinks are absolute (/workspace/data/workload_a/sessions/...): restore the folder to the same path on
+  the new box, or rebuild them with scripts/make_order.py (seed 20261221).
+- Model weights and venvs are not copied: re-download (scripts/download_model.sh) and reinstall (scripts/install_*.sh,
+  exact versions in env_freeze_20261221/) on the new instance.
+- Total GPU time on this instance: 01:54 -> 07:57 = 6 h 03 min wall-clock (instance still up until the user destroys it) (billing is wall-clock).
