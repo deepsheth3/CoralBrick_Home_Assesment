@@ -395,3 +395,20 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   1-s samples < 10% util 22.8% (11.4%): more short idle gaps, none >= 20 s.
 - Verdict: diagnostic. Tail latencies (TTFT p90, ITL p50/p90/p99) match box 1 within 3%; goodput is 26% lower (fewer
   requests meeting both SLOs). Box 2 is the comparison point from here; the stock c=8 repeat will measure run-to-run spread.
+
+### 2026-12-21 20:53-21:02 UTC: Long-context noise floor, cold vs cold (results/20261221-2053-vllm-box2-bf16cold/)
+- Hypothesis: BF16 long-context outputs differ run to run even with temperature 0; the cold-vs-cold rate is the floor for
+  KV-dtype comparisons (each dtype runs cold on a fresh server). Cached prefixes may add extra differences.
+- One change: none (fresh stock server; long-context set run cold = BF16 run 3, then rerun immediately = cached).
+- Result: run 1 (cold, step-3 server) vs run 3 (cold, fresh server): 31/40 exact (77.5%), 9 mismatches diverge at
+  tokens 1-61 (median 14). Run 3 vs its cached rerun: 30/40 (75.0%), median 13. Run 2 (cached) vs run-3 rerun (cached):
+  31/40 (77.5%), median 12. The same turns diverge in every pair (positions 1, 1, 4, 12, 14, 16, 19, 40, ...).
+  Median single-request decode: 208 / 195 / 179 tok/s (20-32K / 32-64K / 64-120K).
+- Verdict: confirmed. Floor = ~77.5% exact match, median first divergence ~14 tokens; cold vs cached is no worse than
+  cold vs cold (no prefix-cache effect on outputs). The divergences come from a fixed subset of turns (near-tie tokens).
+
+### 2026-12-21 21:03 UTC: Iteration 2 start: vLLM --kv-cache-dtype fp8
+- Flag verified in `vllm serve --help=all` (fp8 = fp8_e4m3). Startup log: "Using fp8 data type to store kv cache ... may
+  cause accuracy drop without a proper scaling factor"; all 36 attention layers FLASH_ATTN [kv_cache=fp8] (BF16 stock:
+  FLASH_ATTN), i.e. sinks + sliding-window layers run in FP8 with the same backend; no fallback, no errors.
+- KV capacity 512,697 tokens (2.00x of 256,348) in the same 9.91 GiB.
