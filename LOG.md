@@ -9,6 +9,7 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 |---|---|---|
 | end Phase 1 (paused at context decision) | 02:12 | 0 h 18 min |
 | vLLM smoke + corpus stats done, paused for corpus decision | 02:34 | 0 h 40 min |
+| Workload A built, vLLM cache check, SGLang smoke done; paused before baselines | 02:56 | 1 h 02 min |
 
 ## Entries
 
@@ -54,3 +55,56 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - TraceLab v0.0.1 (3,460 sessions): 32K 799 (23.1%, 1.2% req) | 65K 1,560 (45.1%, 5.1%) | 131K 2,437 (70.4%, 14.7%).
 - Open-SWE sample (504 sessions): 32K 200 (39.7%, 19.2% req) | 65K 405 (80.4%, 64.2%) | 131K 501 (99.4%, 98.3%).
 - Surprise: the first Open-SWE attempt died on an HF "connection reset" (anonymous); a per-subset retry fixed it.
+
+### 2026-12-21 02:38: Decision: Workload A = Open-SWE-Traces session replay, max context 131072 (user approved)
+- "AgentX-style" label dropped. The 82 Weka traces that fit 131K are kept as an optional long-context check for later.
+
+### 2026-12-21 02:40: Change: vLLM baseline drops --gpu-memory-utilization 0.95 (uses the default)
+- Reason: the server warned "gpu_memory_utilization=0.95 caps this instance at 75.22 GiB, keeping 1.2 GiB of free device
+  memory out of the KV cache ... Leave gpu_memory_utilization unset" (results/20261221-0223-vllm-smoke-c1/server.log).
+- Effect (vLLM 0.35.0 default = 1.0): KV cache 8.68 GiB / 224,532 tokens -> 9.91 GiB / 256,348 tokens (+14%), 1.96x a full 131K request.
+- scripts/serve_vllm.sh now: `vllm serve /workspace/models/gpt-oss-120b --max-model-len 131072 --port 8000`.
+
+### 2026-12-21 02:43-02:52: Built Workload A (scripts/build_workload_a.py)
+- 310 sessions sampled (seed 20261221, streaming shuffle buffer 64): 11 per openhands subset (14), 13 per sweagent subset (12).
+  4 dropped (last turn rendered prompt + max_tokens > 131072) -> 306 kept (152 openhands, 154 sweagent), 17,531 requests.
+- Kept sessions: turns median 49 / p90 105 / max 196; peak context median 41,340 / p90 87,512 / max 123,087 tokens.
+- Trajectory ids + subset + kept flag: configs/workload_a_sessions.tsv. Payloads: /workspace/data/workload_a/sessions (2.3 GB, not in git).
+- Format: aiperf raw_payload directory mode (one .jsonl per session, one full chat body per turn, sent verbatim;
+  MESSAGE_ARRAY_WITH_RESPONSES discards live replies) = recorded history, recorded output length (max_tokens + ignore_eos).
+  Tool calls kept as assistant.tool_calls; tool results as role:tool with tool_call_id restored by call order (source has none).
+  Source-model reasoning is not re-sent in history; it counts in that turn's output length.
+- Label: "Open-SWE session replay, closed loop, no think time".
+- Surprises: some assistant messages carry parallel tool calls (first draft asserted one per message); transformers 5
+  apply_chat_template(tokenize=True) returns a BatchEncoding, so the first draft counted dict keys as tokens. Both fixed.
+
+### 2026-12-21 02:44-02:47: Prefix-cache validation, vLLM, 1 session, not a benchmark (results/20261221-0240-vllm-prefixcheck-c1/)
+- Session b77701ed (45 turns, 4.5K -> 36K prompt). Per-turn hit rate from /metrics deltas tracks the ideal (prev prompt / this prompt)
+  within 0.3 pts on every turn; turns 1-44 overall 96.9% (1,030,656 / 1,063,581 tokens). Rendered prompt is stable across turns.
+- Output lengths exact (completion_tokens == max_tokens every turn). Single-session decode ~5.3 ms/token (turn 24: 6,399 tokens in 33.9 s).
+
+### 2026-12-21 02:53: Change: Workload A bodies get "reasoning_effort": "low" (user request)
+- Reason: without it the rendered prompt says "Reasoning: medium". Patched all 17,531 bodies (scripts/patch_reasoning.py);
+  builder updated so a rebuild matches. Offline render: "Reasoning: low".
+- Server-side check on SGLang /v1/tokenize + /v1/detokenize: with field -> "Reasoning: low", without -> "Reasoning: medium"
+  (results/20261221-0250-sglang-smoke-c1/render_check.json). vLLM server-side check still to do at its next start.
+- Note: the vLLM prefix-cache validation above ran before this patch (Reasoning: medium). The system-prompt line differs only
+  in one word, so the per-turn cache behavior should be unchanged.
+
+### 2026-12-21 02:48-02:56: Phase 2 smoke test, SGLang (results/20261221-0250-sglang-smoke-c1/)
+- First attempt with default memory FAILED (results/20261221-0248-sglang-smoke-c1-FAILED-default-mem/): "Loaded weights leave no GPU
+  memory for the KV cache under --mem-fraction-static=0.83. Raise --mem-fraction-static above 0.843".
+  Change: --mem-fraction-static 0.95 (needed to load; the brief's original value). Also --enable-metrics (needed for /metrics).
+- `sglang serve --model-path /workspace/models/gpt-oss-120b --context-length 131072 --port 30000 --enable-metrics --mem-fraction-static 0.95`
+- No CUDA / PTX / "unsupported toolchain" errors with torch 2.15.0+cu134 on driver 595.91.07 (max CUDA 13.2).
+- RadixAttention ON by default. Weights 66.11 GB. KV: full-attention pool 136,703 tokens (4.70 GB) + SWA pool 109,362 tokens (3.76 GB),
+  8.45 GB total; max_total_num_tokens 136,703 (vLLM default: 256,348). Attention fa3, MoE runner marlin.
+- CUDA graphs: prefill "breakable" graphs num_tokens 4..8192 (151.8 s capture), decode full graphs bs 1..256 (11.7 s).
+- Startup 245 s (02:50:38 -> "fired up" 02:54:43).
+- Chat request, reasoning_effort=low: 0.49 s, 99 output tokens, coherent code. But stock SGLang (no --reasoning-parser) returns the
+  harmony analysis channel inside content ("<|channel|>analysis<|message|>Provide code.<|end|>..."), reasoning_tokens=0.
+  Token counts unaffected; matters for quality checks later.
+- Metrics: sglang:cache_hit_rate (gauge), sglang:realtime_tokens_total{mode=prefill_cache|prefill_compute}, sglang:token_usage,
+  sglang:swa_token_usage, sglang:num_retracted_reqs (SGLang's preemption), sglang:num_running_reqs / num_queue_reqs.
+- Surprise: same Workload A turn renders to 4,477 tokens on SGLang vs 4,548 on vLLM (different harmony rendering paths).
+- Shut down; nvidia-smi 0 MiB, no processes.

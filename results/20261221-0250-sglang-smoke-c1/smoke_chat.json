@@ -1,0 +1,53 @@
+{
+  "request": {
+    "model": "/workspace/models/gpt-oss-120b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write a Python function that returns the n-th Fibonacci number iteratively. Code only."
+      }
+    ],
+    "reasoning_effort": "low",
+    "max_tokens": 512
+  },
+  "response": {
+    "id": "72db17e730e64bbb8ab6979186a37e47",
+    "object": "chat.completion",
+    "created": 1797821712,
+    "model": "/workspace/models/gpt-oss-120b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "<|channel|>analysis<|message|>Provide code.<|end|><|start|>assistant<|channel|>final<|message|>```python\ndef fibonacci(n: int) -> int:\n    \"\"\"Return the n\u2011th Fibonacci number (0\u2011indexed) using an iterative approach.\"\"\"\n    if n < 0:\n        raise ValueError(\"n must be a non\u2011negative integer\")\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n```",
+          "reasoning_content": null
+        },
+        "logprobs": null,
+        "finish_reason": "stop",
+        "matched_stop": 200002
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 84,
+      "total_tokens": 183,
+      "completion_tokens": 99,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 0,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "metadata": {
+      "weight_version": "default",
+      "weight_versions": [
+        {
+          "version": "default",
+          "start": 0,
+          "end": 99
+        }
+      ]
+    }
+  },
+  "latency_s": 0.48931360244750977
+}

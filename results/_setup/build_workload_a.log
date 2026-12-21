@@ -1,0 +1,53 @@
+openhands: 14 subsets x 11
+  data/openhands/deepseek_v4_flash_0731/scale-swe: kept so far 10, dropped 1
+  data/openhands/deepseek_v4_flash_0731/swe-rebench-v2: kept so far 21, dropped 1
+  data/openhands/minimax_m25/swe-rebench-v2: kept so far 32, dropped 1
+  data/openhands/qwen35_122b/swe-rebench-v2: kept so far 43, dropped 1
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+  data/openhands/qwen36_27b/scale-swe: kept so far 54, dropped 1
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+  data/openhands/qwen36_27b/swe-rebench-v2: kept so far 65, dropped 1
+  data/openhands/qwen38_27b/scale-swe: kept so far 76, dropped 1
+  data/openhands/qwen38_27b/swe-rebench-v2: kept so far 87, dropped 1
+  data/openhands/qwen38_flash_next/scale-swe: kept so far 98, dropped 1
+  data/openhands/qwen38_flash_next/scale-swe/thinking-low: kept so far 109, dropped 1
+  data/openhands/qwen38_flash_next/scale-swe/thinking-medium: kept so far 120, dropped 1
+  data/openhands/qwen38_flash_next/swe-rebench-v2: kept so far 130, dropped 2
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+  data/openhands/qwen38_flash_next/swe-rebench-v2/thinking-low: kept so far 141, dropped 2
+  data/openhands/qwen38_flash_next/swe-rebench-v2/thinking-medium: kept so far 152, dropped 2
+sweagent: 12 subsets x 13
+  data/sweagent/minimax_m25/swe-rebench-v2: kept so far 165, dropped 2
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+  data/sweagent/qwen35_122b/swe-rebench-v2: kept so far 176, dropped 4
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+  data/sweagent/qwen36_27b/scale-swe: kept so far 189, dropped 4
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+  data/sweagent/qwen36_27b/swe-rebench-v2: kept so far 202, dropped 4
+'[Errno 104] Connection reset by peer' thrown while requesting GET https://huggingface.co/datasets/nvidia/Open-SWE-Traces/resolve/ff9795fd83e47a856aacbbe8c3775ba5ec3100c8/data/sweagent/qwen38_27b/scale-swe/train-00004-of-00007.parquet
+Retrying in 1s [Retry 1/5].
+'The read operation timed out' thrown while requesting GET https://huggingface.co/datasets/nvidia/Open-SWE-Traces/resolve/ff9795fd83e47a856aacbbe8c3775ba5ec3100c8/data/sweagent/qwen38_27b/scale-swe/train-00005-of-00007.parquet
+Retrying in 1s [Retry 1/5].
+  data/sweagent/qwen38_27b/scale-swe: kept so far 215, dropped 4
+  data/sweagent/qwen38_27b/swe-rebench-v2: kept so far 228, dropped 4
+  data/sweagent/qwen38_flash_next/scale-swe: kept so far 241, dropped 4
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+  data/sweagent/qwen38_flash_next/scale-swe/thinking-low: kept so far 254, dropped 4
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+  data/sweagent/qwen38_flash_next/scale-swe/thinking-medium: kept so far 267, dropped 4
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+  data/sweagent/qwen38_flash_next/swe-rebench-v2: kept so far 280, dropped 4
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+  data/sweagent/qwen38_flash_next/swe-rebench-v2/thinking-low: kept so far 293, dropped 4
+'[Errno 104] Connection reset by peer' thrown while requesting GET https://huggingface.co/datasets/nvidia/Open-SWE-Traces/resolve/ff9795fd83e47a856aacbbe8c3775ba5ec3100c8/data/sweagent/qwen38_flash_next/swe-rebench-v2/thinking-medium/train-00006-of-00008.parquet
+Retrying in 1s [Retry 1/5].
+Failed to connect to remote data host. Retrying in 5sec [1/20]
+'Server disconnected without sending a response.' thrown while requesting GET https://huggingface.co/datasets/nvidia/Open-SWE-Traces/resolve/ff9795fd83e47a856aacbbe8c3775ba5ec3100c8/data/sweagent/qwen38_flash_next/swe-rebench-v2/thinking-medium/train-00002-of-00008.parquet
+Retrying in 1s [Retry 1/5].
+'Server disconnected without sending a response.' thrown while requesting GET https://huggingface.co/datasets/nvidia/Open-SWE-Traces/resolve/ff9795fd83e47a856aacbbe8c3775ba5ec3100c8/data/sweagent/qwen38_flash_next/swe-rebench-v2/thinking-medium/train-00004-of-00008.parquet
+Retrying in 1s [Retry 1/5].
+'Server disconnected without sending a response.' thrown while requesting GET https://huggingface.co/datasets/nvidia/Open-SWE-Traces/resolve/ff9795fd83e47a856aacbbe8c3775ba5ec3100c8/data/sweagent/qwen38_flash_next/swe-rebench-v2/thinking-medium/train-00000-of-00008.parquet
+Retrying in 1s [Retry 1/5].
+  data/sweagent/qwen38_flash_next/swe-rebench-v2/thinking-medium: kept so far 306, dropped 4
+DONE kept=306 dropped=4

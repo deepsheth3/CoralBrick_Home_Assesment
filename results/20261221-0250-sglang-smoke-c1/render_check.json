@@ -1,0 +1,14 @@
+{
+  "with_low": {
+    "n_tokens": 4477,
+    "reasoning_lines": [
+      "Reasoning: low"
+    ]
+  },
+  "without": {
+    "n_tokens": 4477,
+    "reasoning_lines": [
+      "Reasoning: medium"
+    ]
+  }
+}
