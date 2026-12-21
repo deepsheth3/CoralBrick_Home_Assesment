@@ -196,3 +196,16 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Surprise: 205 requests vs ~410-500 estimated: these 5 sessions average 1,046 output tokens/request vs the dataset mean
   473 (session mix at c=1, not a speed difference). Also: my first summary assumed session_num = session position (wrong,
   it is a per-phase request counter); fixed to use conversation_id "session_%06d" = order position.
+
+### 2026-12-21 04:10-04:32: Baseline run 2: vLLM c=8 (results/20261221-0410-vllm-workloadA-c8/)
+- `scripts/run_baseline.sh vllm 8`. aiperf exit 0, GPU freed after. No OOM / CUDA errors in server.log.
+- 756 requests, 2 errors (0.26%, under the 1% stop threshold), 0 output-length mismatches. 15 sessions measured,
+  7 fully completed.
+- Goodput 0.363 req/s (443/756 requests met both SLOs). TTFT p50/p90/p99 261/9,017/16,103 ms. ITL p50/p90/p99
+  12.4/38.2/73.4 ms. Output 246 tok/s. p90 SLOs NOT met (both TTFT and ITL).
+- Prefix-cache hit 44.1% (vs 96.6% at c=1), peak KV usage 99.4%, preemptions 7, waiting queue peak 3, mean GPU util 88%.
+- Errors: both "InvalidInferenceResultError: no parsed content responses" on 200 OK responses (session 11 turn 3,
+  max_tokens 72; session 21 turn 9, max_tokens 73). Likely: forced-length output cut inside a tool call, so the parser
+  emitted nothing. Not a server fault; a side effect of ignore_eos + recorded lengths with the tool parser.
+- Surprise: KV is full at c=8 and the prefix cache is evicted (hit rate halves), so prefill work grows. Output throughput
+  only 1.4x c=1.
