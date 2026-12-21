@@ -14,6 +14,7 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 | runner + estimate prepared; waiting for go-ahead | 03:21 | 1 h 27 min |
 | six baseline runs done (03:45-06:06), report written | 06:10 | 4 h 16 min |
 | iteration 1 c=8 (invalid, stall), c=32 aborted; stopped | 06:45 | 4 h 51 min |
+| iteration 1b (ratio 0.2) c=8 + c=32 done; stopped | 07:52 | 5 h 58 min |
 
 ## Entries
 
@@ -306,3 +307,19 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Note on the 0.1 stall hypothesis: the scheduler-log SWA peak at 0.1 was 10,290 tokens (46% of 22,369), about the same
   absolute peak as the baseline (9,843) and here (10,252). The 0.1 pool never filled, so "SWA pool exhausted" is NOT
   supported by the data; the 0.1 stall cause remains unidentified.
+
+### 2026-12-21 07:25-07:49: Iteration 1b run: SGLang swa0.2 c=32 (results/20261221-0725-sglang-swa0.2-workloadA-c32/)
+- `run_baseline.sh sglang 32 swa0.2 --swa-full-tokens-ratio 0.2`. aiperf exit 0, GPU freed, no server errors, 0 retractions.
+- 921 requests; goodput 0.022 req/s (3% good); TTFT p50/p90/p99 29,057/56,458/69,882 ms; ITL p50/p90/p99 28.8/60.0/81.3 ms;
+  output 299 tok/s; cache hit 14.6%; running/queued avg 9.9/19.3. SWA peak (scheduler log) 35% = 14,353 tokens.
+- No GPU-idle stretch with requests outstanding (no stall). 53 requests had TTFT > 60 s (max 73.9 s), which is load
+  queueing at c=32: the baseline c=32 had 163 such requests (max 110 s). stability_check.py marks it "not stable" only on
+  the TTFT > 60 s rule.
+- Note: a first stability check at 07:39 ran on a run still in progress (the waiting SSH session had dropped); those
+  numbers were discarded and the check re-run on the completed data.
+
+### 2026-12-21 07:52: Iteration 1b summary (results/iteration1_swa_ratio.md, scripts/compare_iter.py)
+- c=8: goodput 0.109 -> 0.178 req/s (+63%), good requests 26% -> 36%, TTFT p50 11.2 -> 6.8 s, running avg 2.9 -> 4.6,
+  cache hit 18% -> 32%, output 183 -> 202 tok/s; ITL p90 25.0 -> 30.6 ms (worse). p90 SLOs still not met.
+- c=32: goodput 0.018 -> 0.022 req/s; TTFT p90 76 -> 56 s; ITL p90 41.5 -> 60.0 ms (worse); output 291 -> 299 tok/s.
+- True SWA peaks (scheduler log) are ~10K tokens at c=8 and ~14K at c=32 for every ratio; 0.2's 41K pool keeps >2x margin.

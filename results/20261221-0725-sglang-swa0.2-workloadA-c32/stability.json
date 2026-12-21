@@ -1,0 +1,13 @@
+{
+  "swa_usage_peak_scheduler": 0.35,
+  "swa_usage_peak_time_utc": "07:26:58",
+  "swa_usage_peak_batch": "Prefill",
+  "swa_peak_tokens": 14353,
+  "full_usage_peak_scheduler": 1.0,
+  "scheduler_batch_lines": 3412,
+  "gpu_idle_stretches_in_window": [],
+  "idle_stretches_with_requests_outstanding": 0,
+  "requests_ttft_over_60s": 53,
+  "max_ttft_s": 73.9,
+  "stable": false
+}
