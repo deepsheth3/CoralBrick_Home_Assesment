@@ -334,3 +334,13 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Model weights and venvs are not copied: re-download (scripts/download_model.sh) and reinstall (scripts/install_*.sh,
   exact versions in env_freeze_20261221/) on the new instance.
 - Total GPU time on this instance: 01:54 -> 07:57 = 6 h 03 min wall-clock (instance still up until the user destroys it) (billing is wall-clock).
+
+## 2026-12-21 19:58 UTC (11:58 PST): Work continues on box 2 (93.91.156.94), 2026-12-21
+- Same GPU model (H100 80GB HBM3). Driver 620.70.10 / CUDA 13.5 (box 1: 595.91.07 / 13.2). CPU Xeon Platinum 8568Y+ 192 threads,
+  1 TB RAM. Details: results/_setup/environment_box2.md.
+- Deadline: all GPU work ends 15:10 PST (23:10 UTC). Plan: stock vLLM parity + BF16 accuracy reference (x2), box-2 baseline
+  c=8, iteration 2 (vLLM --kv-cache-dtype fp8: accuracy, c=8, c=16, optional cap run), stretch = vLLM TTFT-stall diagnostic.
+- Model re-downloaded at the pinned revision (26 files, sizes OK). vllm venv pinned to box-1 versions (only anthropic differs);
+  bench venv synced to box-1 freeze (0 diffs); evalplus in its own venv.
+- Workload A: Mac -> box upload ran at ~0.5 MB/s (2.3 GB would take > 1 h), so it is rebuilt on the box with
+  scripts/build_workload_a.py and verified byte-for-byte against configs/workload_a_sessions.sha256 (box-1 checksums).
