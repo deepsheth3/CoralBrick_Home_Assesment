@@ -1,0 +1,63 @@
+{
+  "label": "bf16-triton",
+  "humaneval_base": 152,
+  "humaneval_plus": 143,
+  "bf16_base_runs": [
+    150,
+    148
+  ],
+  "bf16_plus_runs": [
+    140,
+    136
+  ],
+  "humaneval_rule_fail": false,
+  "longctx_vs_bf16run1": {
+    "pairs": 40,
+    "exact_match": 6,
+    "exact_match_rate": 0.15,
+    "mismatches": 34,
+    "median_first_divergence_token_in_mismatches": 9.0,
+    "first_divergence_tokens": [
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      3,
+      3,
+      4,
+      4,
+      4,
+      5,
+      5,
+      5,
+      6,
+      6,
+      9,
+      9,
+      9,
+      10,
+      12,
+      12,
+      16,
+      17,
+      19,
+      21,
+      25,
+      35,
+      47,
+      60,
+      61,
+      67,
+      69,
+      70
+    ]
+  },
+  "bf16_noise_floor_exact_match": 0.8,
+  "decode_median_tok_s": {
+    "20-32K": 169.8,
+    "32-64K": 137.45,
+    "64-120K": 101.55
+  }
+}

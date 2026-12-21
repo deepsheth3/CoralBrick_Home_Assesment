@@ -1,0 +1,6 @@
+label=bf16-triton flags=--attention-backend TRITON_ATTN startup_s=317 healthy=1
+(EngineCore pid=26930) INFO 12-21 23:18:32 [utils.py:415]   attention |    36 | TRITON_ATTN                                       | model.layers.[0-35].attn.attn
+(EngineCore pid=26930) INFO 12-21 23:19:04 [gpu_worker.py:866] Available KV cache memory: 14.06 GiB
+(EngineCore pid=26930) INFO 12-21 23:22:22 [kv_cache_utils.py:1218] GPU KV cache size: 269,075 tokens, Maximum concurrency for 131,072 tokens per request: 2.05x
+(EngineCore pid=26930) INFO 12-21 23:22:22 [extensible_kv_cache.py:546] Extended KV cache to 4736 blocks (10.41 GiB).
+gpu_mem_after_MiB=0

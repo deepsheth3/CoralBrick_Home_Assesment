@@ -1,11 +1,12 @@
 """KV ladder table. Usage: ladder_table.py <results_dir>
-Rows: BF16 (step-3 reference + cold run 3 + recall rung a), FP8 (accuracy run 21:03 + recall rung b), then every
-*-vllm-kvladder-<label> rung with an accuracy summary."""
+Rows: BF16 stock (step-3 reference, cold floor, recall from rung bf16-r2), FP8 (accuracy run 21:03 + recall rung "fp8"),
+then every *-vllm-kvladder-<label> rung. Recall = v2 wording. Decode % = median decode tok/s / BF16 run 1 per bucket."""
 import glob, json, os, re, statistics as st, sys
 
 R = sys.argv[1]
 REF = f"{R}/20261221-2003-vllm-box2-step3/accuracy"
 FLOOR = f"{R}/20261221-2053-vllm-box2-bf16cold/accuracy/cmp_run1_vs_run3.json"
+BK = ("20-32K", "32-64K", "64-120K")
 
 
 def jl(p):
@@ -21,26 +22,39 @@ def he(p):
     return f"{b} / {pl}"
 
 
-def decode(p):
+def dec(p):
     d = {}
     for r in jl(p):
-        k = "20-32K" if r["prompt_tokens"] < 32000 else ("32-64K" if r["prompt_tokens"] < 64000 else "64-120K")
+        k = BK[0] if r["prompt_tokens"] < 32000 else (BK[1] if r["prompt_tokens"] < 64000 else BK[2])
         d.setdefault(k, []).append(r["decode_tok_s"])
-    return " / ".join(f"{st.median(d[k]):.0f}" if k in d else "-" for k in ("20-32K", "32-64K", "64-120K"))
+    return {k: st.median(v) for k, v in d.items()}
 
 
-def recall(*paths):
-    out = []
-    for p in paths:
-        if os.path.exists(p):
-            out.append(json.load(open(p))["overall"])
-    return ", ".join(out) or "-"
+BASE_DEC = dec(f"{REF}/longctx_bf16_run1.jsonl")
+
+
+def decs(p):
+    d = dec(p)
+    if not d:
+        return "-", "-"
+    return (" / ".join(f"{d[k]:.0f}" if k in d else "-" for k in BK),
+            " / ".join(f"{100 * d[k] / BASE_DEC[k]:.0f}%" if k in d else "-" for k in BK))
+
+
+def recall(p):
+    if not os.path.exists(p):
+        return "-"
+    r = json.load(open(p))
+    return f"{r['overall']} ({' / '.join(r['by_bucket'][k] for k in BK)})"
 
 
 def capacity(run_dir):
     p = f"{run_dir}/ladder_start.txt" if os.path.exists(f"{run_dir}/ladder_start.txt") else f"{run_dir}/server.log"
     m = re.findall(r"GPU KV cache size: ([0-9,]+) tokens", open(p).read()) if os.path.exists(p) else []
-    return m[-1] if m else "-"
+    if not m:
+        return "-"
+    t = int(m[-1].replace(",", ""))
+    return f"{t:,} ({t / 256348:.2f}x)"
 
 
 def lc(p):
@@ -50,31 +64,33 @@ def lc(p):
     return f"{c['exact_match']}/{c['pairs']}", c.get("median_first_divergence_token_in_mismatches", "-")
 
 
-rows = []
 lad = {os.path.basename(p).split("-kvladder-")[1]: p for p in sorted(glob.glob(f"{R}/*-vllm-kvladder-*"))}
-fl_em, fl_div = lc(FLOOR)
-bfa = lad.get("bf16")
-rows.append(("bf16 (stock)", capacity(f"{R}/20261221-2003-vllm-box2-step3"),
+rows = []
+fe, fd = lc(FLOOR)
+d1, d2 = decs(f"{REF}/longctx_bf16_run1.jsonl")
+rows.append(("bf16 (stock, FLASH_ATTN)", capacity(f"{R}/20261221-2003-vllm-box2-step3"),
              f"{he(f'{REF}/humaneval_bf16_run1-sanitized_eval_results.json')}; {he(f'{REF}/humaneval_bf16_run2-sanitized_eval_results.json')}",
-             f"{fl_em} (floor: cold run 1 vs cold run 3)", fl_div,
-             recall(f"{bfa}/accuracy/recall_bf16.json", f"{bfa}/accuracy/recall_bf16_run2.json") if bfa else "-",
-             decode(f"{REF}/longctx_bf16_run1.jsonl")))
+             f"{fe} (cold vs cold floor)", fd,
+             recall(f"{lad['bf16-r2']}/accuracy/recall_bf16-r2_v2.json") if "bf16-r2" in lad else "-", d1, d2))
 fa = sorted(glob.glob(f"{R}/*-vllm-fp8kv-accuracy"))[-1] + "/accuracy"
-em, dv = lc(f"{fa}/longctx_bf16run1_vs_fp8kv.json")
-rows.append(("fp8", capacity(os.path.dirname(fa)), he(f"{fa}/humaneval_fp8kv-sanitized_eval_results.json"), em, dv,
-             recall(f"{lad['fp8']}/accuracy/recall_fp8.json") if "fp8" in lad else "-", decode(f"{fa}/longctx_fp8kv.jsonl")))
+e, dv = lc(f"{fa}/longctx_bf16run1_vs_fp8kv.json")
+d1, d2 = decs(f"{fa}/longctx_fp8kv.jsonl")
+rows.append(("fp8", capacity(os.path.dirname(fa)), he(f"{fa}/humaneval_fp8kv-sanitized_eval_results.json"), e, dv,
+             recall(f"{lad['fp8']}/accuracy/recall_fp8_v2.json") if "fp8" in lad else "-", d1, d2))
 for label, p in lad.items():
-    if label in ("bf16", "fp8"):
+    if label in ("bf16", "bf16-r2", "fp8"):
         continue
     a = f"{p}/accuracy"
     start = open(f"{p}/ladder_start.txt").read() if os.path.exists(f"{p}/ladder_start.txt") else ""
     if "RUNG FAILED" in start:
-        rows.append((label, "FAILED", "-", "-", "-", "-", "-")); continue
-    em, dv = lc(f"{a}/longctx_bf16run1_vs_{label}.json")
-    rows.append((label, capacity(p), he(f"{a}/humaneval_{label}-sanitized_eval_results.json"), em, dv,
-                 recall(f"{a}/recall_{label}.json"), decode(f"{a}/longctx_{label}.jsonl")))
-print("| KV dtype | KV capacity (tokens) | HumanEval+ base / plus | Long-context exact match vs BF16 run 1 | Median first divergence "
-      "(mismatches) | Recall (exact code) | Median decode tok/s 20-32K / 32-64K / 64-120K |")
-print("|---|---|---|---|---|---|---|")
+        rows.append((label, "FAILED to start (no attention backend: sinks / sliding window unsupported)", "-", "-", "-", "-", "-", "-"))
+        continue
+    e, dv = lc(f"{a}/longctx_bf16run1_vs_{label}.json")
+    d1, d2 = decs(f"{a}/longctx_{label}.jsonl")
+    rows.append((label, capacity(p), he(f"{a}/humaneval_{label}-sanitized_eval_results.json"), e, dv,
+                 recall(f"{a}/recall_{label}_v2.json"), d1, d2))
+print("| KV config | KV capacity, tokens (x BF16) | HumanEval+ base / plus | Long-context exact vs BF16 run 1 | Median first divergence "
+      "(mismatches) | Recall v2 (20-32K / 32-64K / 64-120K) | Decode tok/s 20-32K / 32-64K / 64-120K | Decode % of BF16 |")
+print("|---|---|---|---|---|---|---|---|")
 for r in rows:
     print("| " + " | ".join(str(x) for x in r) + " |")

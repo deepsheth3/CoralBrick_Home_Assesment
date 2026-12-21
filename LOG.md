@@ -505,3 +505,19 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   warnings during the tests; single-request decode 130 / 110 / 84 tok/s = 63% / 57% / 47% of BF16 (207 / 194 / 178): the
   cost grows with context (software dequant in the Triton kernel). No crashes.
 - Verdict: falsified (STOP per the accuracy rule). Recall v1 (as originally specified) 6/40 vs BF16 18/40, kept for record.
+
+### 2026-12-21 23:17-23:32 UTC: Control: BF16 + --attention-backend TRITON_ATTN (results/20261221-2317-vllm-kvladder-bf16-triton/)
+- Hypothesis (question): int4's accuracy drop is caused by 4-bit quantization, not by the Triton attention kernel on gpt-oss
+  (int4 ran on TRITON_ATTN; BF16/FP8 on FLASH_ATTN, so backend and dtype both changed).
+- One change: --attention-backend TRITON_ATTN (BF16 KV). Flag verified in --help. Startup log: all 36 layers TRITON_ATTN.
+  Startup 317 s. KV 269,075 tokens (10.41 GiB; FLASH_ATTN BF16: 256,348 / 9.91 GiB).
+- Result: HumanEval+ 152 / 143 (FLASH BF16 150, 148 / 140, 136; int4 132 / 124). Long-context vs FLASH BF16 run 1: 6/40 exact
+  (median div 9); by bucket 3/16, 1/14, 2/10 (floor 11/16, 10/14, 10/10). int4 vs this Triton BF16 run: 1/16, 0/14, 0/10
+  (median div 3 / 1 / 2.5). Decode 170 / 137 / 102 tok/s = 82% / 71% / 57% of FLASH BF16; int4 = 76-83% of Triton BF16.
+  Cold TTFT medians 3.7 / 7.4 / 19.6 s by bucket. Harmony "non-terminal state" warnings: 1 (int4 server: 9; FLASH BF16
+  step-3 server: 3; FP8: 0; request counts differ per server).
+- Verdict: confirmed: the int4 accuracy drop is caused by 4-bit quantization (Triton BF16 keeps HumanEval+ at or above
+  FLASH BF16, int4 on the same kernel loses 16-20 problems and diverges at token 1-3). Diagnostic: the attention kernel alone
+  changes long-context wording a lot (6/40 vs FLASH reference), so lexical agreement vs FLASH BF16 overstates dtype effects;
+  most of int4's decode slowdown is the Triton kernel, not dequantization. Control clean on BF16 -> int4 + skip
+  sliding_window (step 5) stays in the plan.
