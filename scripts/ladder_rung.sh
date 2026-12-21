@@ -25,6 +25,9 @@ cd /tmp
 case $TESTS in *pair*) "$T/scripts/accuracy_pair.sh" 8000 "$RUN/accuracy" "$LABEL" > "$RUN/accuracy_pair.log" 2>&1; tail -1 "$RUN/accuracy_pair.log" ;; esac
 $BP -I $T/scripts/longctx_recall.py run 8000 $M /workspace/data/recall_prompts.jsonl "$RUN/accuracy/recall_$LABEL.jsonl" > "$RUN/accuracy/recall_$LABEL.log" 2>&1
 $BP -I $T/scripts/longctx_recall.py score "$RUN/accuracy/recall_$LABEL.jsonl" | tee "$RUN/accuracy/recall_$LABEL.json"
+# v2: same needles, unambiguous question wording (supplementary to the user-specified v1)
+$BP -I $T/scripts/longctx_recall.py run 8000 $M /workspace/data/recall_prompts_v2.jsonl "$RUN/accuracy/recall_${LABEL}_v2.jsonl" > "$RUN/accuracy/recall_${LABEL}_v2.log" 2>&1
+$BP -I $T/scripts/longctx_recall.py score "$RUN/accuracy/recall_${LABEL}_v2.jsonl" | tee "$RUN/accuracy/recall_${LABEL}_v2.json"
 if [ "$TESTS" = recall2 ]; then
   $BP -I $T/scripts/longctx_recall.py run 8000 $M /workspace/data/recall_prompts.jsonl "$RUN/accuracy/recall_${LABEL}_run2.jsonl" > "$RUN/accuracy/recall_${LABEL}_run2.log" 2>&1
   $BP -I $T/scripts/longctx_recall.py score "$RUN/accuracy/recall_${LABEL}_run2.jsonl" | tee "$RUN/accuracy/recall_${LABEL}_run2.json"

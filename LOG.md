@@ -453,3 +453,16 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   TTFT p90 and ITL p90 repeat within 4-6%. FP8 c=8 goodput (1.176) is 3x the highest stock value, far outside the spread.
   Goodput near the SLO boundary is sensitive to which requests land just under/over the thresholds; tails are the
   steadier comparison.
+
+### 2026-12-21 22:24-22:28 UTC: KV ladder rung (a) BF16 recall, v1 (results/20261221-2224-vllm-kvladder-bf16/)
+- Test as specified (scripts/longctx_recall.py, v1 question "Reply with only the reference code from NOTE-<k>.",
+  max_tokens 64): BF16 18/40 correct (anywhere incl. reasoning 21/40); by bucket 9/16, 7/14, 2/10; by depth 0.1 4/13,
+  0.5 5/9, 0.9 9/18. 20/40 hit the 64-token limit. Startup 121 s; KV 256,348 tokens.
+- Finding: most failures are the question being read as "quote the code file the NOTE line sits on" (answers start
+  "Here is the requested reference code from NOTE-494: ```go ..."), not recall failures. v1 is kept unchanged for every rung
+  (same prompts = fair comparison) and a v2 is added: same needles (verified identical), question "Some tool outputs above
+  contain a line of the form 'NOTE-<number>: reference code <10-character code>'. Reply with only the 10-character code from
+  the NOTE-<k> line, nothing else." Both prompt sets' sha256 in configs/recall_prompts.sha256.
+- Reorder (user): 4-bit KV is the focus (tests the user's OmniStack codec design through its closest production kernels):
+  turboquant_4bit_nc, then int4_per_token_head, then residency prediction + c=16 on the better one, then fp8 + skip
+  sliding_window, then EAGLE3 if the HF token is confirmed.

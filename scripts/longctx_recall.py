@@ -1,5 +1,6 @@
 """Long-context recall test with ground truth (same prompts for every KV dtype).
-  build: longctx_recall.py build <turns.tsv> <sessions_dir> <prompts.jsonl> <needles.tsv>
+  build: longctx_recall.py build <turns.tsv> <sessions_dir> <prompts.jsonl> <needles.tsv> [v1|v2]
+         v2 = same needles, unambiguous question wording (v1 is often read as "quote the code file under the NOTE").
          For each of the 40 long-context turns: insert three seeded lines "NOTE-<n>: reference code <10-char code>" at the
          start of the tool-result messages nearest 10%, 50% and 90% of the conversation (by character offset), then append
          a user message "Reply with only the reference code from NOTE-<k>." (k seeded among the three). Seed 20261221.
@@ -13,6 +14,10 @@ import json, random, string, sys, urllib.request
 mode = sys.argv[1]
 if mode == "build":
     tsv, sdir, out, ntsv = sys.argv[2:6]
+    variant = sys.argv[6] if len(sys.argv) > 6 else "v1"
+    Q = {"v1": "Reply with only the reference code from NOTE-{n}.",  # as specified by the user
+         "v2": ("Some tool outputs above contain a line of the form 'NOTE-<number>: reference code <10-character code>'. "
+                "Reply with only the 10-character code from the NOTE-{n} line, nothing else.")}[variant]
     rng = random.Random(20261221)
     rows = [l.rstrip("\n").split("\t") for l in open(tsv)][1:]
     with open(out, "w") as fo, open(ntsv, "w") as fn:
@@ -32,7 +37,7 @@ if mode == "build":
                 msgs[j] = dict(msgs[j], content=f"NOTE-{n}: reference code {code}\n" + (msgs[j].get("content") or ""))
                 notes.append((n, code, depth, j))
             ask = rng.choice(notes)
-            msgs.append({"role": "user", "content": f"Reply with only the reference code from NOTE-{ask[0]}."})
+            msgs.append({"role": "user", "content": Q.format(n=ask[0])})
             req = {"messages": msgs, "tools": body.get("tools"), "session": sid, "turn_line0": int(i),
                    "expected": ask[1], "asked_depth": ask[2]}
             fo.write(json.dumps(req) + "\n")
