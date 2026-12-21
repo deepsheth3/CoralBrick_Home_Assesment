@@ -551,3 +551,9 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   evicted blocks in host RAM and restores them instead of recomputing; running requests still need GPU KV.
 - Prediction (a): prefix-cache hit rate > 90% (Run C 73.6%). Prediction (b): TTFT p90 <= 2 s and ITL p90 <= 25 ms
   (Run C 2,647 ms / 46.5 ms). Verdicts given separately after the run.
+- 23:55 UTC: first attempt FAILED at engine init (folder renamed with suffix -FAILED-shm): "RuntimeError: Insufficient space in
+  /dev/shm for CPU KV offload regions in /dev/shm: 190464 MiB required, 63488 MiB free. Increase /dev/shm (e.g. --shm-size or
+  --ipc=host)." The offload buffer lives in /dev/shm, which is 62 GiB in this unprivileged container and cannot be resized from
+  inside it. The log showed OffloadingConnector + CPUOffloadingSpec created and GPU KV 512,697 tokens before the failure.
+- Change (within the 200 GB cap): --kv-offloading-size 186 -> 56 (GiB; largest round size that fits /dev/shm with headroom).
+  56 GiB holds ~2.9M FP8 tokens (~20 KB/token), more than the ~0.6M tokens of the 16 sessions at full context. Prediction unchanged.
