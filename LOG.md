@@ -485,3 +485,5 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   TURBOQUANT: [attention sinks not supported, sliding window not supported]}."
 - Verdict: falsified for gpt-oss on vLLM 0.35. The only TurboQuant kernel lacks attention sinks and sliding windows, both
   required by gpt-oss's hybrid attention. A rotation+Lloyd-Max codec needs a sink/SWA-aware attention kernel to serve this model.
+- What would make it work: attention-sink and sliding-window support in the TurboQuant attention kernel (vLLM's TURBOQUANT
+  backend); the other backends do not accept the turboquant KV dtypes at all.

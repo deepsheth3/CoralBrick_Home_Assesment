@@ -1,0 +1,7 @@
+label=int4_per_token_head flags=--kv-cache-dtype int4_per_token_head startup_s=302 healthy=1
+(APIServer pid=23125) INFO 12-21 22:40:19 [startup.py:96] non-default args: {'model_tag': '/workspace/models/gpt-oss-120b', 'model': '/workspace/models/gpt-oss-120b', 'max_model_len': 131072, 'kv_cache_dtype': 'int4_per_token_head'}
+(APIServer pid=23125) INFO 12-21 22:40:20 [cache.py:510] Using int4_per_token_head data type to store kv cache. It reduces the GPU memory footprint and boosts the performance. Dynamic per-token-head scales will be computed at runtime.
+(EngineCore pid=23388) INFO 12-21 22:41:03 [utils.py:415]   attention |    36 | TRITON_ATTN [kv_cache=int4_per_token_head]        | model.layers.[0-35].attn.attn
+(EngineCore pid=23388) INFO 12-21 22:41:34 [gpu_worker.py:866] Available KV cache memory: 14.06 GiB
+(EngineCore pid=23388) INFO 12-21 22:44:43 [kv_cache_utils.py:1218] GPU KV cache size: 934,037 tokens, Maximum concurrency for 131,072 tokens per request: 7.13x
+(EngineCore pid=23388) INFO 12-21 22:44:43 [extensible_kv_cache.py:546] Extended KV cache to 16440 blocks (10.16 GiB).

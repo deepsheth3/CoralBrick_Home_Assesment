@@ -23,8 +23,7 @@ stop() { tmux send-keys -t vllm C-c 2>/dev/null; for i in $(seq 1 30); do sleep 
 if [ "$OK" != 1 ]; then echo "RUNG FAILED: not healthy within 720 s (or server exited)" | tee -a "$RUN/ladder_start.txt"; tail -20 "$RUN/server.log"; stop; exit 2; fi
 cd /tmp
 case $TESTS in *pair*) "$T/scripts/accuracy_pair.sh" 8000 "$RUN/accuracy" "$LABEL" > "$RUN/accuracy_pair.log" 2>&1; tail -1 "$RUN/accuracy_pair.log" ;; esac
-$BP -I $T/scripts/longctx_recall.py run 8000 $M /workspace/data/recall_prompts.jsonl "$RUN/accuracy/recall_$LABEL.jsonl" > "$RUN/accuracy/recall_$LABEL.log" 2>&1
-$BP -I $T/scripts/longctx_recall.py score "$RUN/accuracy/recall_$LABEL.jsonl" | tee "$RUN/accuracy/recall_$LABEL.json"
+# recall v1 dropped 2026-12-21 22:45 UTC (user): v2 only from here
 # v2: same needles, unambiguous question wording (supplementary to the user-specified v1)
 $BP -I $T/scripts/longctx_recall.py run 8000 $M /workspace/data/recall_prompts_v2.jsonl "$RUN/accuracy/recall_${LABEL}_v2.jsonl" > "$RUN/accuracy/recall_${LABEL}_v2.log" 2>&1
 $BP -I $T/scripts/longctx_recall.py score "$RUN/accuracy/recall_${LABEL}_v2.jsonl" | tee "$RUN/accuracy/recall_${LABEL}_v2.json"
