@@ -177,9 +177,22 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   sessions at ~10 on vLLM and ~5 on SGLang for ~26-29K-token average contexts): vLLM ~2.5-4 h each, SGLang ~3.5-5 h each.
 - Conclusion: full replays (~35-40 h for 6 runs) are not feasible; fixed 20-min windows instead.
 
-### 2026-12-21 03:24: Change (user approved): seeded shuffled session order for all baseline runs
+### 2026-12-21 03:45: Change (user approved): seeded shuffled session order for all baseline runs
 - configs/workload_a_order.tsv (seed 20261221), applied via numbered symlinks in /workspace/data/workload_a/ordered
   (raw-payload loads files in name order; --dataset-sampling-strategy sequential).
 - Reason: configs/workload_a_sessions.tsv (manifest) is grouped by subset, so a 20-minute window at c=1 (~8 sessions)
   would cover only the first subset (openhands/deepseek_v4_flash_0731/scale-swe). Same order on both engines.
 - Baseline plan: run_baseline.sh vLLM c=1, c=8, c=32, then SGLang c=1, c=8, c=32; no flag changes between runs.
+
+### 2026-12-21 03:45-04:09: Baseline run 1: vLLM c=1 (results/20261221-0345-vllm-workloadA-c1/)
+- `scripts/run_baseline.sh vllm 1` (stock vLLM, Workload A, 20-min window). aiperf exit 0, GPU freed after (0 MiB).
+- 205 requests, 0 errors, 0 output-length mismatches vs server usage. Sessions: warmup = 8 turns of position 0; measured
+  positions 2-6; 4 fully completed (2, 3, 4, 5), position 6 70/117 turns. Position 1 was sampled at the warmup->profiling
+  boundary and never sent (deterministic; same on both engines).
+- Goodput 0.170 req/s (204/205 requests met TTFT<=2000 ms and ITL<=25 ms). TTFT p50/p90/p99 161/1,419/1,587 ms.
+  ITL p50/p90/p99 4.74/5.39/5.60 ms. Output 178 tok/s. Both p90 SLOs met.
+- Prefix-cache hit 96.6%, peak KV usage 24.2%, preemptions 0, waiting queue peak 0, mean GPU util 90%.
+- Sanity check vs single-session checks: ITL 4.74 ms vs 4.85-5.25 ms (consistent); cache hit 96.6% vs 96.9%.
+- Surprise: 205 requests vs ~410-500 estimated: these 5 sessions average 1,046 output tokens/request vs the dataset mean
+  473 (session mix at c=1, not a speed difference). Also: my first summary assumed session_num = session position (wrong,
+  it is a per-phase request counter); fixed to use conversation_id "session_%06d" = order position.
