@@ -228,3 +228,14 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   mean GPU util 88%.
 - vs vLLM c=1 on the same sessions: TTFT p90 277 vs 1,419 ms (SGLang prefill of new tokens is faster, matching the
   single-session fit: ~16K vs ~2K tok/s effective), ITL p50 4.49 vs 4.74 ms.
+
+### 2026-12-21 05:19-05:42: Baseline run 5: SGLang c=8 (results/20261221-0519-sglang-workloadA-c8/)
+- `scripts/run_baseline.sh sglang 8`. aiperf exit 0, GPU freed after. No OOM / CUDA errors in server.log.
+- 512 requests, 0 errors, 0 output-length mismatches. 12 sessions measured, 5 fully completed.
+- Goodput 0.109 req/s (133/512 met both SLOs). TTFT p50/p90/p99 11,187/26,163/42,882 ms. ITL p50/p90/p99
+  10.4/25.0/45.8 ms. Output 183 tok/s. p90 SLOs NOT met (TTFT; ITL p90 25.008 ms, just over 25).
+- Prefix-cache hit 18.2%, peak full-pool KV usage 100%, SWA pool peak 9%, retractions 0 (gauge 0 at every scrape; no
+  "retract" in server.log), queue peak 7, mean GPU util 98%.
+- Surprise: output throughput equals c=1 (183 tok/s). SGLang runs 2.9 requests on average (p50 3, max 8) with 4.2 queued
+  (p50 5); vLLM c=8 ran 6.8 with 0.9 waiting. SGLang admits fewer sessions into its 136,703-token full-attention pool and
+  queues the rest instead of preempting; queued sessions lose their radix-cached prefix (hit 18%) and re-prefill.
