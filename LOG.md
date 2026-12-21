@@ -384,3 +384,14 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   giving impossible 584 tok/s. Fixed to time first chunk of any kind -> last chunk; pass 1 re-run (v1 kept in
   accuracy/superseded_decode_timing_v1/). (3) cmp v1 mixed identical-pair lengths into the divergence median; fixed.
   (4) Batched temperature-0 generation is not deterministic (1/164 identical HumanEval responses).
+
+### 2026-12-21 20:28-20:53 UTC: Run A: box-2 stock vLLM baseline c=8 (results/20261221-2028-vllm-box2-workloadA-c8/)
+- Hypothesis: box 2 reproduces box 1's stock vLLM c=8 result (same GPU model, same software, same workload and order).
+- One change: hardware host (box 2, driver 620.70.10) vs box 1 (driver 595.91.07); `run_baseline.sh vllm 8 box2`.
+- Result: 721 requests, 0 errors, 7 sessions completed. Goodput 0.268 req/s (327/721 = 45% good) vs box 1 0.363 (443/756 = 59%).
+  TTFT p50/p90/p99 354/9,320/14,639 ms (box 1 261/9,017/16,103). ITL p50/p90/p99 12.3/38.2/73.2 ms (box 1 12.4/38.2/73.4).
+  Output 238 tok/s (box 1 246). Cache hit 47.6% (44.1%). Peak KV 99.9% (99.4%). Preemptions 0 (7). Waiting peak 4 (3).
+  Stable: no GPU-idle stretch >= 20 s with requests outstanding, no TTFT > 60 s (max 21 s). Mean GPU util 76% (88%); share of
+  1-s samples < 10% util 22.8% (11.4%): more short idle gaps, none >= 20 s.
+- Verdict: diagnostic. Tail latencies (TTFT p90, ITL p50/p90/p99) match box 1 within 3%; goodput is 26% lower (fewer
+  requests meeting both SLOs). Box 2 is the comparison point from here; the stock c=8 repeat will measure run-to-run spread.
