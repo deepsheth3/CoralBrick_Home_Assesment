@@ -1,0 +1,1 @@
+{"pairs": 40, "exact_match": 1, "exact_match_rate": 0.025, "mismatches": 39, "median_first_divergence_token_in_mismatches": 2, "first_divergence_tokens": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 6, 6, 7, 9, 13, 18]}

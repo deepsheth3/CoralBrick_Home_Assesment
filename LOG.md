@@ -487,3 +487,21 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   required by gpt-oss's hybrid attention. A rotation+Lloyd-Max codec needs a sink/SWA-aware attention kernel to serve this model.
 - What would make it work: attention-sink and sliding-window support in the TurboQuant attention kernel (vLLM's TURBOQUANT
   backend); the other backends do not accept the turboquant KV dtypes at all.
+
+### 2026-12-21 22:39-23:16 UTC: KV ladder rung: int4_per_token_head (results/20261221-2239-vllm-kvladder-int4_per_token_head/) - FAILS ACCURACY GATE
+- Hypothesis: randomized-Hadamard + packed INT4 per-token-head KV (closest working production analogue of a rotated 4-bit
+  codec) gives ~4x BF16 capacity while staying within the accuracy rule.
+- One change: --kv-cache-dtype int4_per_token_head ("Dynamic per-token-head scales will be computed at runtime").
+- (a) Scale: KV 934,037 tokens (3.64x BF16 256,348; 1.82x FP8) in 10.16 GiB. c=16 load run: not tested, config failed the
+  accuracy gate. Residency prediction (~934K / ~26-29K avg context ~ 32 sessions resident): not tested, config failed the gate.
+- (b) Where it breaks: HumanEval+ 132 / 124 vs BF16 150, 148 / 140, 136 (16 below both runs on base: rule (a) STOP).
+  Long-context vs BF16 run 1: 1/40 exact, median first divergence 2 (rule (b) "broken": < 25% and <= 3 tokens); by bucket
+  20-32K 1/16 (median div 3), 32-64K 0/14 (1), 64-120K 0/10 (2.5) vs floor 11/16, 10/14, 10/10. Outputs stay on topic but
+  are terser and skip reasoning BF16 does. Recall v2: 13/40 vs BF16 32/40 (lost 20, gained 1); by bucket 7/16, 4/14, 2/10
+  (BF16 14/16, 12/14, 6/10); by depth 0.1 2/13, 0.5 2/9, 0.9 9/18 (BF16 9/13, 8/9, 15/18): early and middle needles hit
+  hardest. Wrong answers include partial codes ("ACTUEOAE", "DF1") and raw harmony tokens.
+- (c) Production readiness: startup 302 s; attention backend TRITON_ATTN [kv_cache=int4_per_token_head] (BF16/FP8 use
+  FLASH_ATTN, so backend and dtype both changed: control run follows); 9 "Harmony parser ended in a non-terminal state"
+  warnings during the tests; single-request decode 130 / 110 / 84 tok/s = 63% / 57% / 47% of BF16 (207 / 194 / 178): the
+  cost grows with context (software dequant in the Triton kernel). No crashes.
+- Verdict: falsified (STOP per the accuracy rule). Recall v1 (as originally specified) 6/40 vs BF16 18/40, kept for record.

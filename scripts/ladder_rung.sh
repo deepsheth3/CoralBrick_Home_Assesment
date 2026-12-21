@@ -1,7 +1,7 @@
 #!/bin/bash
 # One KV-ladder rung: fresh vLLM server with one --kv-cache-dtype change, 12-minute start limit (user, 2026-12-21), capacity + per-layer
 # KV dtype from the startup log, then tests, then shutdown + GPU-free check.
-# Usage: ladder_rung.sh <label> <tests: recall|recall2|pair+recall> [extra serve flags...]
+# Usage: ladder_rung.sh <label> <tests: recall|pair|pair+recall> [extra serve flags...]
 #   recall2 = recall test twice (BF16 noise). pair = accuracy_pair.sh (HumanEval+ + long-context).
 set -uo pipefail
 LABEL=$1; TESTS=$2; shift 2; T=/workspace/takehome; M=/workspace/models/gpt-oss-120b; BP=/workspace/envs/bench/bin/python
@@ -24,9 +24,11 @@ if [ "$OK" != 1 ]; then echo "RUNG FAILED: not healthy within 720 s (or server e
 cd /tmp
 case $TESTS in *pair*) "$T/scripts/accuracy_pair.sh" 8000 "$RUN/accuracy" "$LABEL" > "$RUN/accuracy_pair.log" 2>&1; tail -1 "$RUN/accuracy_pair.log" ;; esac
 # recall v1 dropped 2026-12-21 22:45 UTC (user): v2 only from here
-# v2: same needles, unambiguous question wording (supplementary to the user-specified v1)
+# recall v2 (same needles, unambiguous wording); skipped when TESTS is "pair" only
+case $TESTS in *recall*)
 $BP -I $T/scripts/longctx_recall.py run 8000 $M /workspace/data/recall_prompts_v2.jsonl "$RUN/accuracy/recall_${LABEL}_v2.jsonl" > "$RUN/accuracy/recall_${LABEL}_v2.log" 2>&1
-$BP -I $T/scripts/longctx_recall.py score "$RUN/accuracy/recall_${LABEL}_v2.jsonl" | tee "$RUN/accuracy/recall_${LABEL}_v2.json"
+$BP -I $T/scripts/longctx_recall.py score "$RUN/accuracy/recall_${LABEL}_v2.jsonl" | tee "$RUN/accuracy/recall_${LABEL}_v2.json" ;;
+esac
 if [ "$TESTS" = recall2 ]; then
   $BP -I $T/scripts/longctx_recall.py run 8000 $M /workspace/data/recall_prompts.jsonl "$RUN/accuracy/recall_${LABEL}_run2.jsonl" > "$RUN/accuracy/recall_${LABEL}_run2.log" 2>&1
   $BP -I $T/scripts/longctx_recall.py score "$RUN/accuracy/recall_${LABEL}_run2.jsonl" | tee "$RUN/accuracy/recall_${LABEL}_run2.json"
