@@ -209,3 +209,12 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   emitted nothing. Not a server fault; a side effect of ignore_eos + recorded lengths with the tool parser.
 - Surprise: KV is full at c=8 and the prefix cache is evicted (hit rate halves), so prefill work grows. Output throughput
   only 1.4x c=1.
+
+### 2026-12-21 04:33-04:56: Baseline run 3: vLLM c=32 (results/20261221-0433-vllm-workloadA-c32/)
+- `scripts/run_baseline.sh vllm 32`. aiperf exit 0, GPU freed after. No OOM / CUDA errors in server.log.
+- 1,112 requests, 0 errors, 0 output-length mismatches. 38 sessions measured, 6 fully completed.
+- Goodput 0.085 req/s (107/1,112 requests met both SLOs). TTFT p50/p90/p99 22,335/43,513/54,152 ms.
+  ITL p50/p90/p99 26.5/53.7/95.8 ms. Output 382 tok/s. p90 SLOs NOT met.
+- Prefix-cache hit 12.4%, peak KV usage 99.98%, preemptions 55, waiting queue peak 25, mean GPU util 91%.
+- Surprise: output throughput rises only 1.55x from c=8 (246 -> 382 tok/s) while goodput falls 4x; most of the extra
+  load waits in the queue (TTFT p50 22 s) and evicts the prefix cache.
