@@ -7,6 +7,7 @@ Instance first boot (container fs created): 2026-12-21 01:54 (box clock, UTC). /
 Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed is measured from 01:54.
 | checkpoint | box time | elapsed wall-clock |
 |---|---|---|
+| end Phase 1 (paused at context decision) | 02:12 | 0 h 18 min |
 
 ## Entries
 
@@ -18,7 +19,7 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Surprise: hf repo is 196 GB total (root 65.3 GB + metal/ 65.2 + original/ 65.3). Downloading with --exclude metal/* original/*.
 - Surprise: HF warns this IP is near its anonymous-download quota.
 
-### 2026-12-21 02:02-02:20: Phase 1 downloads and installs
+### 2026-12-21 02:02-02:12: Phase 1 downloads and installs
 - Model: openai/gpt-oss-120b rev b5c939de, 26 files, 65,276,859,410 bytes, all sizes match HF manifest (results/_setup/model_verify.txt). ~9.5 min.
 - First download attempt failed: `--exclude` takes one pattern per flag. Fixed in scripts/download_model.sh.
 - Installs OK (EXIT=0): vllm (uv, --torch-backend=auto), sglang (uv, CI-tested torch cu134 index), bench (aiperf 0.15.0, datasets, transformers, pandas).
