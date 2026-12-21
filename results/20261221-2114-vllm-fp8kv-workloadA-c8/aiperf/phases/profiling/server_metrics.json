@@ -1,0 +1,1879 @@
+{
+  "data": {
+    "benchmark_id": "a0bd644348c1",
+    "end_ns": 1797889053277503722,
+    "endpoint_summaries": {
+      "localhost:8000": {
+        "endpoint_url": "http://localhost:8000/metrics",
+        "info": {
+          "avg_fetch_latency_ms": 41.22404986664811,
+          "avg_update_interval_ms": 340.68241075410754,
+          "duration_seconds": 1223.390537018,
+          "first_fetch_ns": 1797887829886966704,
+          "first_update_ns": 1797887829886966704,
+          "last_fetch_ns": 1797889053277503722,
+          "last_update_ns": 1797889053277503722,
+          "median_update_interval_ms": 333.725467,
+          "total_fetches": 3592,
+          "unique_updates": 3592
+        },
+        "metrics": {
+          "http_request_duration_highr_seconds": {
+            "description": "Latency with many buckets but no API specific labels. Made for more accurate percentile calculations.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "0.01": 0,
+                  "0.025": 0,
+                  "0.05": 0,
+                  "0.075": 0,
+                  "0.1": 0,
+                  "0.25": 0,
+                  "0.5": 0,
+                  "0.75": 3,
+                  "1.0": 86,
+                  "1.5": 515,
+                  "10.0": 1365,
+                  "2.0": 724,
+                  "2.5": 813,
+                  "3.0": 882,
+                  "3.5": 979,
+                  "30.0": 1560,
+                  "4.0": 1041,
+                  "4.5": 1093,
+                  "5.0": 1139,
+                  "60.0": 1599,
+                  "7.5": 1284
+                },
+                "stats": {
+                  "avg": 6.010961427054682,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 1.0246677736131862,
+                  "p1_estimate": 0.7553807191399883,
+                  "p25_estimate": 1.3066790510729251,
+                  "p50_estimate": 2.324173932670899,
+                  "p5_estimate": 0.9422701403766197,
+                  "p75_estimate": 5.640174452857149,
+                  "p90_estimate": 14.16646897293501,
+                  "p95_estimate": 24.373708536516844,
+                  "p99_estimate": 50.51806555226452,
+                  "sum": 9665.62597470393,
+                  "sum_rate": 7.899937343844941
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "http_request_duration_seconds": {
+            "description": "Latency with only few buckets by handler. Made to be only used if aggregation by handler is important.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "0.1": 0,
+                  "0.5": 0,
+                  "1.0": 86
+                },
+                "labels": {
+                  "handler": "/v1/chat/completions",
+                  "method": "POST"
+                },
+                "stats": {
+                  "avg": 6.010961427054682,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 1.520563153956724,
+                  "p1_estimate": 0.7911113432344509,
+                  "p25_estimate": 3.20037236762832,
+                  "p50_estimate": 6.000054390414314,
+                  "p5_estimate": 1.0,
+                  "p75_estimate": 8.799736413200307,
+                  "p90_estimate": 10.479545626871904,
+                  "p95_estimate": 11.0394820314291,
+                  "p99_estimate": 11.487431155074862,
+                  "sum": 9665.62597470393,
+                  "sum_rate": 7.899937343844941
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "http_requests": {
+            "description": "Total number of requests by method, status and handler.",
+            "series": [
+              {
+                "labels": {
+                  "handler": "/v1/chat/completions",
+                  "method": "POST",
+                  "status": "2xx"
+                },
+                "stats": {
+                  "rate": 1.3142552052136258,
+                  "total": 1608.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "process_cpu_seconds": {
+            "description": "Total user and system CPU time spent in seconds.",
+            "series": [
+              {
+                "stats": {
+                  "rate": 0.4731318738769053,
+                  "total": 578.88
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "process_max_fds": {
+            "description": "Maximum number of open file descriptors.",
+            "series": [
+              {
+                "stats": {
+                  "avg": 65535.0,
+                  "max": 65535.0,
+                  "min": 65535.0,
+                  "p1": 65535.0,
+                  "p10": 65535.0,
+                  "p25": 65535.0,
+                  "p5": 65535.0,
+                  "p50": 65535.0,
+                  "p75": 65535.0,
+                  "p90": 65535.0,
+                  "p95": 65535.0,
+                  "p99": 65535.0,
+                  "std": 0.0
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "process_open_fds": {
+            "description": "Number of open file descriptors.",
+            "series": [
+              {
+                "stats": {
+                  "avg": 56.715478841870826,
+                  "max": 57.0,
+                  "min": 50.0,
+                  "p1": 50.0,
+                  "p10": 57.0,
+                  "p25": 57.0,
+                  "p5": 57.0,
+                  "p50": 57.0,
+                  "p75": 57.0,
+                  "p90": 57.0,
+                  "p95": 57.0,
+                  "p99": 57.0,
+                  "std": 1.333460663969379
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "process_resident_memory_bytes": {
+            "description": "Resident memory size in bytes.",
+            "series": [
+              {
+                "stats": {
+                  "avg": 2061452167.1269488,
+                  "max": 2061856768.0,
+                  "min": 2057138176.0,
+                  "p1": 2057138176.0,
+                  "p10": 2060283904.0,
+                  "p25": 2061856768.0,
+                  "p5": 2058711040.0,
+                  "p50": 2061856768.0,
+                  "p75": 2061856768.0,
+                  "p90": 2061856768.0,
+                  "p95": 2061856768.0,
+                  "p99": 2061856768.0,
+                  "std": 1015300.3146242565
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "process_start_time_seconds": {
+            "description": "Start time of the process since unix epoch in seconds.",
+            "series": [
+              {
+                "stats": {
+                  "avg": 1797887700.91,
+                  "max": 1797887700.91,
+                  "min": 1797887700.91,
+                  "p1": 1797887700.91,
+                  "p10": 1797887700.91,
+                  "p25": 1797887700.91,
+                  "p5": 1797887700.91,
+                  "p50": 1797887700.91,
+                  "p75": 1797887700.91,
+                  "p90": 1797887700.91,
+                  "p95": 1797887700.91,
+                  "p99": 1797887700.91,
+                  "std": 0.0
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "process_virtual_memory_bytes": {
+            "description": "Virtual memory size in bytes.",
+            "series": [
+              {
+                "stats": {
+                  "avg": 28960036087.447662,
+                  "max": 28964950016.0,
+                  "min": 28861112320.0,
+                  "p1": 28861112320.0,
+                  "p10": 28958658560.0,
+                  "p25": 28961804288.0,
+                  "p5": 28955512832.0,
+                  "p50": 28964950016.0,
+                  "p75": 28964950016.0,
+                  "p90": 28964950016.0,
+                  "p95": 28964950016.0,
+                  "p99": 28964950016.0,
+                  "std": 18072882.215567585
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "python_gc_collections": {
+            "description": "Number of times this generation was collected",
+            "series": [
+              {
+                "labels": {
+                  "generation": "0"
+                },
+                "stats": {
+                  "rate": 17.14661688443822,
+                  "total": 20979.0
+                }
+              },
+              {
+                "labels": {
+                  "generation": "1"
+                },
+                "stats": {
+                  "rate": 1.5594520718579592,
+                  "total": 1908.0
+                }
+              },
+              {
+                "labels": {
+                  "generation": "2"
+                },
+                "stats": {
+                  "rate": 0.13485827665438324,
+                  "total": 165.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "python_gc_objects_collected": {
+            "description": "Objects collected during gc",
+            "series": [
+              {
+                "labels": {
+                  "generation": "0"
+                },
+                "stats": {
+                  "rate": 143.99022529110704,
+                  "total": 176173.0
+                }
+              },
+              {
+                "labels": {
+                  "generation": "1"
+                },
+                "stats": {
+                  "rate": 14.459259226016329,
+                  "total": 17691.0
+                }
+              },
+              {
+                "labels": {
+                  "generation": "2"
+                },
+                "stats": {
+                  "rate": 1.1614158250053248,
+                  "total": 1421.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "python_gc_objects_uncollectable": {
+            "description": "Uncollectable objects found during GC",
+            "series": [
+              {
+                "labels": {
+                  "generation": "0"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "generation": "1"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "generation": "2"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "python_info": {
+            "description": "Python platform information",
+            "series": [
+              {
+                "labels": {
+                  "implementation": "CPython",
+                  "major": "3",
+                  "minor": "12",
+                  "patchlevel": "3",
+                  "version": "3.12.3"
+                },
+                "stats": {
+                  "avg": 1.0,
+                  "max": 1.0,
+                  "min": 1.0,
+                  "p1": 1.0,
+                  "p10": 1.0,
+                  "p25": 1.0,
+                  "p5": 1.0,
+                  "p50": 1.0,
+                  "p75": 1.0,
+                  "p90": 1.0,
+                  "p95": 1.0,
+                  "p99": 1.0,
+                  "std": 0.0
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "vllm:admission_rejections": {
+            "description": "Number of admission attempts rejected by a queue limit, by reason.",
+            "series": [
+              {
+                "labels": {
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "reason": "max_num_queued_reqs"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "reason": "max_num_queued_tokens"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:cache_config_info": {
+            "description": "Information of the LLMEngine CacheConfig",
+            "series": [
+              {
+                "labels": {
+                  "_block_size_resolved": "True",
+                  "_extensible_kv_cache_resolved": "True",
+                  "block_size": "64",
+                  "cache_dtype": "fp8",
+                  "cache_hit_alignment_tokens": "None",
+                  "effective_attention_block_size": "64",
+                  "enable_extensible_kv_cache": "True",
+                  "enable_mamba_shared_prefix_checkpoint": "False",
+                  "enable_prefix_caching": "True",
+                  "engine": "0",
+                  "gpu_memory_utilization": "None",
+                  "hash_block_size": "None",
+                  "is_attention_free": "False",
+                  "kv_cache_dtype_skip_layers": "[]",
+                  "kv_cache_layout": "None",
+                  "kv_cache_max_concurrency": "3.9115734720416127",
+                  "kv_cache_memory_bytes": "None",
+                  "kv_cache_size_tokens": "512697",
+                  "kv_offloading_backend": "native",
+                  "kv_offloading_size": "None",
+                  "kv_sharing_fast_prefill": "False",
+                  "mamba_block_size": "None",
+                  "mamba_cache_dtype": "auto",
+                  "mamba_page_size_padded": "None",
+                  "mamba_ssm_cache_dtype": "auto",
+                  "num_cpu_blocks": "None",
+                  "num_gpu_blocks": "9024",
+                  "num_gpu_blocks_override": "None",
+                  "prefix_cache_retention_interval": "0",
+                  "prefix_caching_hash_algo": "sha256",
+                  "prefix_match_unit": "None",
+                  "replayssm_buffer_len": "16",
+                  "skip_page_size_padded": "None",
+                  "sliding_window": "None",
+                  "swa_bounded_replay": "True",
+                  "use_kda_recoverssm": "False",
+                  "use_replayssm": "False",
+                  "user_specified_block_size": "False"
+                },
+                "stats": {
+                  "avg": 1.0,
+                  "max": 1.0,
+                  "min": 1.0,
+                  "p1": 1.0,
+                  "p10": 1.0,
+                  "p25": 1.0,
+                  "p5": 1.0,
+                  "p50": 1.0,
+                  "p75": 1.0,
+                  "p90": 1.0,
+                  "p95": 1.0,
+                  "p99": 1.0,
+                  "std": 0.0
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "vllm:e2e_request_latency_seconds": {
+            "description": "Histogram of e2e request latency in seconds.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "0.3": 0,
+                  "0.5": 0,
+                  "0.8": 38,
+                  "1.0": 170,
+                  "1.5": 591,
+                  "10.0": 1369,
+                  "120.0": 1604,
+                  "15.0": 1470,
+                  "1920.0": 1608,
+                  "2.0": 752,
+                  "2.5": 829,
+                  "20.0": 1516,
+                  "240.0": 1608,
+                  "30.0": 1560,
+                  "40.0": 1584,
+                  "480.0": 1608,
+                  "5.0": 1148,
+                  "50.0": 1592,
+                  "60.0": 1599,
+                  "7680.0": 1608,
+                  "960.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 5.9008419813208315,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 0.9743210927027691,
+                  "p1_estimate": 0.6999555738094717,
+                  "p25_estimate": 1.2410447411564534,
+                  "p50_estimate": 2.272451561900978,
+                  "p5_estimate": 0.8589788926916072,
+                  "p75_estimate": 5.970960660039426,
+                  "p90_estimate": 13.664423366612775,
+                  "p95_estimate": 21.900539967834668,
+                  "p99_estimate": 48.73905576123026,
+                  "sum": 9488.553905963898,
+                  "sum_rate": 7.755212289093989
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:engine_sleep_state": {
+            "description": "Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "sleep_state": "awake"
+                },
+                "stats": {
+                  "avg": 1.0,
+                  "max": 1.0,
+                  "min": 1.0,
+                  "p1": 1.0,
+                  "p10": 1.0,
+                  "p25": 1.0,
+                  "p5": 1.0,
+                  "p50": 1.0,
+                  "p75": 1.0,
+                  "p90": 1.0,
+                  "p95": 1.0,
+                  "p99": 1.0,
+                  "std": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "sleep_state": "weights_offloaded"
+                },
+                "stats": {
+                  "avg": 0.0,
+                  "max": 0.0,
+                  "min": 0.0,
+                  "p1": 0.0,
+                  "p10": 0.0,
+                  "p25": 0.0,
+                  "p5": 0.0,
+                  "p50": 0.0,
+                  "p75": 0.0,
+                  "p90": 0.0,
+                  "p95": 0.0,
+                  "p99": 0.0,
+                  "std": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "sleep_state": "discard_all"
+                },
+                "stats": {
+                  "avg": 0.0,
+                  "max": 0.0,
+                  "min": 0.0,
+                  "p1": 0.0,
+                  "p10": 0.0,
+                  "p25": 0.0,
+                  "p5": 0.0,
+                  "p50": 0.0,
+                  "p75": 0.0,
+                  "p90": 0.0,
+                  "p95": 0.0,
+                  "p99": 0.0,
+                  "std": 0.0
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "vllm:estimated_flops_per_gpu": {
+            "description": "Estimated number of floating point operations per GPU (for Model Flops Utilization calculations).",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:estimated_read_bytes_per_gpu": {
+            "description": "Estimated number of bytes read from memory per GPU (for Model Flops Utilization calculations).",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:estimated_write_bytes_per_gpu": {
+            "description": "Estimated number of bytes written to memory per GPU (for Model Flops Utilization calculations).",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:external_prefix_cache_hits": {
+            "description": "External prefix cache hits from KV connector cross-instance cache sharing, in terms of number of cached tokens.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:external_prefix_cache_queries": {
+            "description": "External prefix cache queries from KV connector cross-instance cache sharing, in terms of number of queried tokens.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:generation_tokens": {
+            "description": "Number of generation tokens processed.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 522.3175480028698,
+                  "total": 639059.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:inter_token_latency_seconds": {
+            "description": "Histogram of inter-token latency in seconds.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 637451,
+                  "0.01": 31393,
+                  "0.025": 626173,
+                  "0.05": 633421,
+                  "0.075": 635232,
+                  "0.1": 636052,
+                  "0.15": 636746,
+                  "0.2": 636847,
+                  "0.3": 636875,
+                  "0.4": 636882,
+                  "0.5": 636882,
+                  "0.75": 636882,
+                  "1.0": 636882,
+                  "10.0": 637451,
+                  "2.5": 637417,
+                  "20.0": 637451,
+                  "40.0": 637451,
+                  "5.0": 637444,
+                  "7.5": 637451,
+                  "80.0": 637451
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 0.014279400791960271,
+                  "count": 637451,
+                  "count_rate": 521.0032927976562,
+                  "p10_estimate": 0.010301780484562187,
+                  "p1_estimate": 0.0045428229183209125,
+                  "p25_estimate": 0.010909954605518551,
+                  "p50_estimate": 0.011923578140445827,
+                  "p5_estimate": 0.010099055777576733,
+                  "p75_estimate": 0.01299653461342821,
+                  "p90_estimate": 0.013642709557282535,
+                  "p95_estimate": 0.013858101205233979,
+                  "p99_estimate": 0.03467381600647362,
+                  "sum": 9102.418314235867,
+                  "sum_rate": 7.43961483178876
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:iteration_tokens_total": {
+            "description": "Histogram of number of tokens per engine_step.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 84303,
+                  "1.0": 95,
+                  "1024.0": 84008,
+                  "128.0": 82842,
+                  "16.0": 82731,
+                  "16384.0": 84302,
+                  "2048.0": 84224,
+                  "256.0": 83177,
+                  "32.0": 82731,
+                  "4096.0": 84274,
+                  "512.0": 83644,
+                  "64.0": 82731,
+                  "8.0": 82731,
+                  "8192.0": 84295
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 21.11079083781123,
+                  "count": 84303,
+                  "count_rate": 68.90277149572407,
+                  "p10_estimate": 5.257611788866488,
+                  "p1_estimate": 4.789244986635945,
+                  "p25_estimate": 6.038223125917394,
+                  "p50_estimate": 7.300906038065836,
+                  "p5_estimate": 4.9974080098495195,
+                  "p75_estimate": 7.507882944828237,
+                  "p90_estimate": 7.632069088885678,
+                  "p95_estimate": 7.673464470238158,
+                  "p99_estimate": 429.0714786328457,
+                  "sum": 1779703.0,
+                  "sum_rate": 1454.5919971917324
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:kv_cache_usage_perc": {
+            "description": "KV-cache usage. 1 means 100 percent usage.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 0.3957702624349997,
+                  "max": 0.6331597029812701,
+                  "min": 0.0,
+                  "p1": 0.032694225867228144,
+                  "p10": 0.2308766485647789,
+                  "p25": 0.3501052864900809,
+                  "p5": 0.11011304444198161,
+                  "p50": 0.42092430455502605,
+                  "p75": 0.4662806162030366,
+                  "p90": 0.5118918319849275,
+                  "p95": 0.5692120137426577,
+                  "p99": 0.6131297794525102,
+                  "std": 0.1213518890520812
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "vllm:mm_cache_hits": {
+            "description": "Multi-modal cache hits, in terms of number of cached items.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:mm_cache_queries": {
+            "description": "Multi-modal cache queries, in terms of number of queried items.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:num_preemptions": {
+            "description": "Cumulative number of preemption from the engine.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:num_requests_running": {
+            "description": "Number of requests in model execution batches.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 7.4986080178173715,
+                  "max": 8.0,
+                  "min": 0.0,
+                  "p1": 2.0,
+                  "p10": 7.0,
+                  "p25": 7.0,
+                  "p5": 6.0,
+                  "p50": 8.0,
+                  "p75": 8.0,
+                  "p90": 8.0,
+                  "p95": 8.0,
+                  "p99": 8.0,
+                  "std": 0.9545495627518124
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "vllm:num_requests_waiting": {
+            "description": "Number of requests waiting to be processed.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 0.0,
+                  "max": 0.0,
+                  "min": 0.0,
+                  "p1": 0.0,
+                  "p10": 0.0,
+                  "p25": 0.0,
+                  "p5": 0.0,
+                  "p50": 0.0,
+                  "p75": 0.0,
+                  "p90": 0.0,
+                  "p95": 0.0,
+                  "p99": 0.0,
+                  "std": 0.0
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "vllm:num_requests_waiting_by_reason": {
+            "description": "Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "reason": "capacity"
+                },
+                "stats": {
+                  "avg": 0.0,
+                  "max": 0.0,
+                  "min": 0.0,
+                  "p1": 0.0,
+                  "p10": 0.0,
+                  "p25": 0.0,
+                  "p5": 0.0,
+                  "p50": 0.0,
+                  "p75": 0.0,
+                  "p90": 0.0,
+                  "p95": 0.0,
+                  "p99": 0.0,
+                  "std": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "reason": "deferred"
+                },
+                "stats": {
+                  "avg": 0.0,
+                  "max": 0.0,
+                  "min": 0.0,
+                  "p1": 0.0,
+                  "p10": 0.0,
+                  "p25": 0.0,
+                  "p5": 0.0,
+                  "p50": 0.0,
+                  "p75": 0.0,
+                  "p90": 0.0,
+                  "p95": 0.0,
+                  "p99": 0.0,
+                  "std": 0.0
+                }
+              }
+            ],
+            "type": "gauge"
+          },
+          "vllm:prefix_cache_hits": {
+            "description": "Prefix cache hits, in terms of number of cached tokens.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 41681.950378255,
+                  "total": 50998144.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:prefix_cache_queries": {
+            "description": "Prefix cache queries, in terms of number of queried tokens.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 42614.22482744387,
+                  "total": 52138788.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:prompt_tokens": {
+            "description": "Number of prefill tokens processed.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 42614.22482744387,
+                  "total": 52138788.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:prompt_tokens_by_source": {
+            "description": "Number of prompt tokens by source.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "source": "local_compute"
+                },
+                "stats": {
+                  "rate": 932.2744491888626,
+                  "total": 1140644.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "source": "local_cache_hit"
+                },
+                "stats": {
+                  "rate": 41681.950378255,
+                  "total": 50998144.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "source": "external_kv_transfer"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:prompt_tokens_cached": {
+            "description": "Number of cached prompt tokens (local + external).",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 41681.950378255,
+                  "total": 50998144.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:prompt_tokens_cached_by_source": {
+            "description": "Prefix-cache hit tokens by the cache tier that supplied them: device (local HBM), host (offloaded to DRAM), disk, p2p (transferred from another vLLM instance) or external_unspecified. Counted at admission; sums to vllm:prefix_cache_hits + vllm:external_prefix_cache_hits.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "source": "device"
+                },
+                "stats": {
+                  "rate": 41681.950378255,
+                  "total": 50998144.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "source": "host"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "source": "p2p"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "source": "disk"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "source": "external_unspecified"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:request_decode_time_seconds": {
+            "description": "Histogram of time spent in DECODE phase for request.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "0.3": 0,
+                  "0.5": 0,
+                  "0.8": 92,
+                  "1.0": 259,
+                  "1.5": 669,
+                  "10.0": 1379,
+                  "120.0": 1604,
+                  "15.0": 1475,
+                  "1920.0": 1608,
+                  "2.0": 815,
+                  "2.5": 887,
+                  "20.0": 1519,
+                  "240.0": 1608,
+                  "30.0": 1561,
+                  "40.0": 1584,
+                  "480.0": 1608,
+                  "5.0": 1176,
+                  "50.0": 1592,
+                  "60.0": 1599,
+                  "7680.0": 1608,
+                  "960.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 5.660707906863101,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 0.8716910123608976,
+                  "p1_estimate": 0.5671816771005929,
+                  "p25_estimate": 1.124722746728559,
+                  "p50_estimate": 1.9333959095612854,
+                  "p5_estimate": 0.7692118568530959,
+                  "p75_estimate": 5.5378490197300145,
+                  "p90_estimate": 13.373190708221152,
+                  "p95_estimate": 21.430748524722247,
+                  "p99_estimate": 48.70908273452698,
+                  "sum": 9102.418314235867,
+                  "sum_rate": 7.43961483178876
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_generation_tokens": {
+            "description": "Number of generation tokens processed.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "1.0": 0,
+                  "10.0": 0,
+                  "100.0": 565,
+                  "1000.0": 1456,
+                  "10000.0": 1607,
+                  "100000.0": 1608,
+                  "2.0": 0,
+                  "20.0": 0,
+                  "200.0": 1000,
+                  "2000.0": 1554,
+                  "20000.0": 1608,
+                  "5.0": 0,
+                  "50.0": 6,
+                  "500.0": 1294,
+                  "5000.0": 1599,
+                  "50000.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 397.4247512437811,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 63.82217217119455,
+                  "p1_estimate": 50.0,
+                  "p25_estimate": 85.55139922433465,
+                  "p50_estimate": 133.37737328736569,
+                  "p5_estimate": 54.843009501485874,
+                  "p75_estimate": 374.2811899613037,
+                  "p90_estimate": 934.1815830832617,
+                  "p95_estimate": 1575.3598693037895,
+                  "p99_estimate": 4024.5027245301953,
+                  "sum": 639059.0,
+                  "sum_rate": 522.3175480028698
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_inference_time_seconds": {
+            "description": "Histogram of time spent in RUNNING phase for request.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "0.3": 0,
+                  "0.5": 0,
+                  "0.8": 49,
+                  "1.0": 190,
+                  "1.5": 606,
+                  "10.0": 1371,
+                  "120.0": 1604,
+                  "15.0": 1471,
+                  "1920.0": 1608,
+                  "2.0": 765,
+                  "2.5": 838,
+                  "20.0": 1517,
+                  "240.0": 1608,
+                  "30.0": 1560,
+                  "40.0": 1584,
+                  "480.0": 1608,
+                  "5.0": 1151,
+                  "50.0": 1592,
+                  "60.0": 1599,
+                  "7680.0": 1608,
+                  "960.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 5.856329106134264,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 0.9467312358795725,
+                  "p1_estimate": 0.6594777902976361,
+                  "p25_estimate": 1.2093205704834737,
+                  "p50_estimate": 2.214204214529936,
+                  "p5_estimate": 0.8329497142953983,
+                  "p75_estimate": 5.918311067065668,
+                  "p90_estimate": 13.572869195440292,
+                  "p95_estimate": 21.80795681822949,
+                  "p99_estimate": 48.722413296904236,
+                  "sum": 9416.977202663897,
+                  "sum_rate": 7.6967110111810175
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_max_num_generation_tokens": {
+            "description": "Histogram of maximum number of requested generation tokens.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "1.0": 0,
+                  "10.0": 0,
+                  "100.0": 565,
+                  "1000.0": 1456,
+                  "10000.0": 1607,
+                  "100000.0": 1608,
+                  "2.0": 0,
+                  "20.0": 0,
+                  "200.0": 1000,
+                  "2000.0": 1554,
+                  "20000.0": 1608,
+                  "5.0": 0,
+                  "50.0": 6,
+                  "500.0": 1294,
+                  "5000.0": 1599,
+                  "50000.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 397.4247512437811,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 63.82217217119455,
+                  "p1_estimate": 50.0,
+                  "p25_estimate": 85.55139922433465,
+                  "p50_estimate": 133.37737328736569,
+                  "p5_estimate": 54.843009501485874,
+                  "p75_estimate": 374.2811899613037,
+                  "p90_estimate": 934.1815830832617,
+                  "p95_estimate": 1575.3598693037895,
+                  "p99_estimate": 4024.5027245301953,
+                  "sum": 639059.0,
+                  "sum_rate": 522.3175480028698
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_num_preemptions": {
+            "description": "Histogram of the number of times a request was preempted.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "1.0": 1608,
+                  "10.0": 1608,
+                  "2.0": 1608,
+                  "20.0": 1608,
+                  "3.0": 1608,
+                  "4.0": 1608,
+                  "5.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 0.0,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 0.0,
+                  "p1_estimate": 0.0,
+                  "p25_estimate": 0.0,
+                  "p50_estimate": 0.0,
+                  "p5_estimate": 0.0,
+                  "p75_estimate": 0.0,
+                  "p90_estimate": 0.0,
+                  "p95_estimate": 0.0,
+                  "p99_estimate": 0.0,
+                  "sum": 0.0,
+                  "sum_rate": 0.0
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_params_max_tokens": {
+            "description": "Histogram of the max_tokens request parameter.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "1.0": 0,
+                  "10.0": 0,
+                  "100.0": 565,
+                  "1000.0": 1456,
+                  "10000.0": 1607,
+                  "100000.0": 1608,
+                  "2.0": 0,
+                  "20.0": 0,
+                  "200.0": 1000,
+                  "2000.0": 1554,
+                  "20000.0": 1608,
+                  "5.0": 0,
+                  "50.0": 6,
+                  "500.0": 1294,
+                  "5000.0": 1599,
+                  "50000.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 397.4247512437811,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 63.801994406146626,
+                  "p1_estimate": 50.0,
+                  "p25_estimate": 85.53045191631483,
+                  "p50_estimate": 133.36830816143043,
+                  "p5_estimate": 54.831021508331006,
+                  "p75_estimate": 374.467560563608,
+                  "p90_estimate": 934.1348310826558,
+                  "p95_estimate": 1575.2688838513154,
+                  "p99_estimate": 4024.3013678105995,
+                  "sum": 639059.0,
+                  "sum_rate": 522.3175480028698
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_params_n": {
+            "description": "Histogram of the n request parameter.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "1.0": 1608,
+                  "10.0": 1608,
+                  "2.0": 1608,
+                  "20.0": 1608,
+                  "5.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 1.0,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 0.5002487562189055,
+                  "p1_estimate": 0.41030472636815923,
+                  "p25_estimate": 0.650155472636816,
+                  "p50_estimate": 0.9,
+                  "p5_estimate": 0.4502798507462687,
+                  "p75_estimate": 1.0,
+                  "p90_estimate": 1.0,
+                  "p95_estimate": 1.0,
+                  "p99_estimate": 1.0,
+                  "sum": 1608.0,
+                  "sum_rate": 1.3142552052136258
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_prefill_kv_computed_tokens": {
+            "description": "Histogram of new KV tokens computed during prefill (excluding cached tokens).",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "1.0": 0,
+                  "10.0": 0,
+                  "100.0": 53,
+                  "1000.0": 1311,
+                  "10000.0": 1602,
+                  "100000.0": 1608,
+                  "2.0": 0,
+                  "20.0": 0,
+                  "200.0": 359,
+                  "2000.0": 1528,
+                  "20000.0": 1607,
+                  "5.0": 0,
+                  "50.0": 1,
+                  "500.0": 945,
+                  "5000.0": 1590,
+                  "50000.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 709.3557213930349,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 127.25803239128318,
+                  "p1_estimate": 67.48542082026599,
+                  "p25_estimate": 202.90892116102322,
+                  "p50_estimate": 404.16293179313027,
+                  "p5_estimate": 101.42655771808055,
+                  "p75_estimate": 799.04320718628,
+                  "p90_estimate": 1434.6277624315821,
+                  "p95_estimate": 1923.381603254838,
+                  "p99_estimate": 5201.570031835482,
+                  "sum": 1140644.0,
+                  "sum_rate": 932.2744491888626
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_prefill_time_seconds": {
+            "description": "Histogram of time spent in PREFILL phase for request.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "0.3": 1507,
+                  "0.5": 1510,
+                  "0.8": 1512,
+                  "1.0": 1512,
+                  "1.5": 1512,
+                  "10.0": 1608,
+                  "120.0": 1608,
+                  "15.0": 1608,
+                  "1920.0": 1608,
+                  "2.0": 1539,
+                  "2.5": 1600,
+                  "20.0": 1608,
+                  "240.0": 1608,
+                  "30.0": 1608,
+                  "40.0": 1608,
+                  "480.0": 1608,
+                  "5.0": 1607,
+                  "50.0": 1608,
+                  "60.0": 1608,
+                  "7680.0": 1608,
+                  "960.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 0.1956211992711627,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 0.012079982442814524,
+                  "p1_estimate": 0.0,
+                  "p25_estimate": 0.03337826908215992,
+                  "p50_estimate": 0.0700159324212288,
+                  "p5_estimate": 0.004980553563032725,
+                  "p75_estimate": 0.11458641314111279,
+                  "p90_estimate": 0.14132870157304317,
+                  "p95_estimate": 1.8781924227958484,
+                  "p99_estimate": 2.3112753609894963,
+                  "sum": 314.5588884280296,
+                  "sum_rate": 0.25709617939225754
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_prompt_tokens": {
+            "description": "Number of prefill tokens processed.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "1.0": 0,
+                  "10.0": 0,
+                  "100.0": 0,
+                  "1000.0": 0,
+                  "10000.0": 282,
+                  "100000.0": 1593,
+                  "2.0": 0,
+                  "20.0": 0,
+                  "200.0": 0,
+                  "2000.0": 40,
+                  "20000.0": 618,
+                  "5.0": 0,
+                  "50.0": 0,
+                  "500.0": 0,
+                  "5000.0": 127,
+                  "50000.0": 1281
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 32424.619402985074,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 5997.378239261832,
+                  "p1_estimate": 1445.50793737106,
+                  "p25_estimate": 12972.871011120327,
+                  "p50_estimate": 26622.198471108,
+                  "p5_estimate": 3505.5374545109803,
+                  "p75_estimate": 45347.026382973156,
+                  "p90_estimate": 70134.84874630594,
+                  "p95_estimate": 85525.36644467307,
+                  "p99_estimate": 97837.78060336683,
+                  "sum": 52138788.0,
+                  "sum_rate": 42614.22482744387
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_queue_time_seconds": {
+            "description": "Histogram of time spent in WAITING phase for request.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "0.3": 1608,
+                  "0.5": 1608,
+                  "0.8": 1608,
+                  "1.0": 1608,
+                  "1.5": 1608,
+                  "10.0": 1608,
+                  "120.0": 1608,
+                  "15.0": 1608,
+                  "1920.0": 1608,
+                  "2.0": 1608,
+                  "2.5": 1608,
+                  "20.0": 1608,
+                  "240.0": 1608,
+                  "30.0": 1608,
+                  "40.0": 1608,
+                  "480.0": 1608,
+                  "5.0": 1608,
+                  "50.0": 1608,
+                  "60.0": 1608,
+                  "7680.0": 1608,
+                  "960.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 0.000018996682550308678,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 0.0,
+                  "p1_estimate": 0.0,
+                  "p25_estimate": 0.000022158643691245878,
+                  "p50_estimate": 0.000022158643691245878,
+                  "p5_estimate": 0.0,
+                  "p75_estimate": 0.000022158643691245878,
+                  "p90_estimate": 0.000022158643691245878,
+                  "p95_estimate": 0.000022158643691245878,
+                  "p99_estimate": 0.000022158643691245878,
+                  "sum": 0.030546665540896356,
+                  "sum_rate": 0.00002496648892353404
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_render_duration_seconds": {
+            "description": "Time spent rendering a request, including chat templating, tokenization, and multimodal preprocessing.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "0.0001": 0,
+                  "0.00025": 0,
+                  "0.0005": 0,
+                  "0.001": 0,
+                  "0.0025": 0,
+                  "0.005": 1,
+                  "0.01": 20,
+                  "0.025": 167,
+                  "0.05": 471,
+                  "0.1": 1043,
+                  "0.25": 1605,
+                  "0.5": 1608,
+                  "1.0": 1608,
+                  "10.0": 1608,
+                  "2.5": 1608,
+                  "5.0": 1608
+                },
+                "labels": {
+                  "model_name": "/workspace/models/gpt-oss-120b",
+                  "request_type": "chat"
+                },
+                "stats": {
+                  "avg": 0.08571864461674834,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 0.02328075960925348,
+                  "p1_estimate": 0.008876509049228412,
+                  "p25_estimate": 0.04248599132254978,
+                  "p50_estimate": 0.07377657995397373,
+                  "p5_estimate": 0.01478108249425567,
+                  "p75_estimate": 0.11455849917077682,
+                  "p90_estimate": 0.1794219806705809,
+                  "p95_estimate": 0.21016169559850836,
+                  "p99_estimate": 0.23475346754085044,
+                  "sum": 137.83558054373134,
+                  "sum_rate": 0.11265617487141846
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:request_success": {
+            "description": "Count of successfully processed requests.",
+            "series": [
+              {
+                "labels": {
+                  "engine": "0",
+                  "finished_reason": "stop",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "finished_reason": "length",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 1.3142552052136258,
+                  "total": 1608.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "finished_reason": "abort",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "finished_reason": "error",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              },
+              {
+                "labels": {
+                  "engine": "0",
+                  "finished_reason": "repetition",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "rate": 0.0,
+                  "total": 0.0
+                }
+              }
+            ],
+            "type": "counter"
+          },
+          "vllm:request_time_per_output_token_seconds": {
+            "description": "Histogram of time_per_output_token_seconds per request.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "0.01": 5,
+                  "0.025": 1489,
+                  "0.05": 1582,
+                  "0.075": 1596,
+                  "0.1": 1602,
+                  "0.15": 1608,
+                  "0.2": 1608,
+                  "0.3": 1608,
+                  "0.4": 1608,
+                  "0.5": 1608,
+                  "0.75": 1608,
+                  "1.0": 1608,
+                  "10.0": 1608,
+                  "2.5": 1608,
+                  "20.0": 1608,
+                  "40.0": 1608,
+                  "5.0": 1608,
+                  "7.5": 1608,
+                  "80.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 0.015265866830450434,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 0.010103662800120771,
+                  "p1_estimate": 0.01,
+                  "p25_estimate": 0.011068779990753237,
+                  "p50_estimate": 0.012841724543964013,
+                  "p5_estimate": 0.01,
+                  "p75_estimate": 0.015609096856271487,
+                  "p90_estimate": 0.017269520243655967,
+                  "p95_estimate": 0.03131126851778821,
+                  "p99_estimate": 0.06343807342541186,
+                  "sum": 24.547513863364298,
+                  "sum_rate": 0.02006324494401752
+                }
+              }
+            ],
+            "type": "histogram"
+          },
+          "vllm:time_to_first_token_seconds": {
+            "description": "Histogram of time to first token in seconds.",
+            "series": [
+              {
+                "buckets": {
+                  "+Inf": 1608,
+                  "0.001": 0,
+                  "0.005": 0,
+                  "0.01": 0,
+                  "0.02": 0,
+                  "0.04": 4,
+                  "0.06": 261,
+                  "0.08": 720,
+                  "0.1": 1029,
+                  "0.25": 1489,
+                  "0.5": 1500,
+                  "0.75": 1502,
+                  "1.0": 1502,
+                  "10.0": 1608,
+                  "160.0": 1608,
+                  "2.5": 1595,
+                  "20.0": 1608,
+                  "2560.0": 1608,
+                  "40.0": 1608,
+                  "5.0": 1607,
+                  "640.0": 1608,
+                  "7.5": 1608,
+                  "80.0": 1608
+                },
+                "labels": {
+                  "engine": "0",
+                  "model_name": "/workspace/models/gpt-oss-120b"
+                },
+                "stats": {
+                  "avg": 0.2376749015862669,
+                  "count": 1608,
+                  "count_rate": 1.3142552052136258,
+                  "p10_estimate": 0.05364209700451517,
+                  "p1_estimate": 0.040106503435715764,
+                  "p25_estimate": 0.06442756166553243,
+                  "p50_estimate": 0.0827921613909306,
+                  "p5_estimate": 0.04678922665961035,
+                  "p75_estimate": 0.12557322809323013,
+                  "p90_estimate": 0.21255389904089247,
+                  "p95_estimate": 1.8439713043768973,
+                  "p99_estimate": 2.4197643737417103,
+                  "sum": 382.18124175071716,
+                  "sum_rate": 0.31236547655838753
+                }
+              }
+            ],
+            "type": "histogram"
+          }
+        }
+      }
+    },
+    "endpoints_configured": [
+      "http://localhost:8000/metrics"
+    ],
+    "endpoints_successful": [
+      "http://localhost:8000/metrics"
+    ],
+    "error_summary": [],
+    "phase": "profiling",
+    "phase_index": 1,
+    "phase_kind": "profiling",
+    "phase_name": "profiling",
+    "phase_results": [],
+    "profiling_index": 0,
+    "start_ns": 1797887829886966704
+  },
+  "phase": {
+    "end_ns": 1797889051256247381,
+    "phase_index": 1,
+    "phase_kind": "profiling",
+    "phase_name": "profiling",
+    "profiling_index": 0,
+    "start_ns": 1797887829830544203,
+    "was_cancelled": false
+  },
+  "schema_version": 1,
+  "warnings": []
+}

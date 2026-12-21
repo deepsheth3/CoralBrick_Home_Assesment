@@ -424,3 +424,12 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Verdict: HumanEval accuracy confirmed (within noise). Long-context: lexical agreement falls well below the floor (falsified
   for "near the floor"), but not broken under the revised rule (exact >= 25% OR median divergence > 3 tokens; median 6), so
   the plan continues. Ship-readiness needs a task-level long-context check, not just token agreement.
+
+### 2026-12-21 21:14-21:38 UTC: Run B: FP8 KV c=8 (results/20261221-2114-vllm-fp8kv-workloadA-c8/)
+- Hypothesis: stock c=8 is KV-capacity bound (KV 100%, cache hit 48%); doubling KV capacity with FP8 KV removes eviction and
+  re-prefill, so TTFT and ITL tails drop and goodput rises.
+- One change: --kv-cache-dtype fp8 (KV 512,697 tokens vs 256,348). `run_baseline.sh vllm 8 fp8kv --kv-cache-dtype fp8`.
+- Result: 1,608 requests, 2 errors (0.12%, no-content type). Goodput 1.176 req/s vs 0.268 (+339%), 89% good vs 45%.
+  TTFT p50/p90/p99 247/447/2,580 ms (stock 354/9,320/14,639). ITL p50/p90/p99 11.5/14.8/42.8 ms (stock 12.3/38.2/73.2).
+  Output 523 tok/s (+120%). Cache hit 97.8% (47.6%). Peak KV 63% (100%). Preemptions 0. Stable (max TTFT 6.4 s).
+- Verdict: confirmed. Both p90 SLOs met at c=8 for the first time.
