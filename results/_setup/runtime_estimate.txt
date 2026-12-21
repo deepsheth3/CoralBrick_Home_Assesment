@@ -1,0 +1,6 @@
+sessions 306  turns 17531  total prefill 14.5M tokens  total output 8.29M tokens
+decode-time-weighted context per session: median 25651, mean 29137 tokens
+vLLM: fit a=0.529 ms/prefill-token (1,889 tok/s), b=5.25 ms/output-token, c=19 ms/turn, fit error 7.2%
+  c=1 full replay: 14.3 h; per session median 2.2 min; sessions finished in 20 min at c=1 ~ 7.1
+SGLang: fit a=0.062 ms/prefill-token (16,067 tok/s), b=4.63 ms/output-token, c=119 ms/turn, fit error 2.2%
+  c=1 full replay: 11.5 h; per session median 1.8 min; sessions finished in 20 min at c=1 ~ 8.9

@@ -11,6 +11,7 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 | vLLM smoke + corpus stats done, paused for corpus decision | 02:34 | 0 h 40 min |
 | Workload A built, vLLM cache check, SGLang smoke done; paused before baselines | 02:56 | 1 h 02 min |
 | SGLang parsers + checks, vLLM checks done; paused before baselines | 03:13 | 1 h 19 min |
+| runner + estimate prepared; waiting for go-ahead | 03:21 | 1 h 27 min |
 
 ## Entries
 
@@ -148,3 +149,30 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 |---|---|---|---|
 | vLLM 0.35.0 (default mem util 1.0) | 9.91 GiB | 256,348 | One shared block pool; tokens of full-length context it can hold. Sliding-window layers only keep the last 128 tokens per request. |
 | SGLang 1.0.1 (mem fraction 0.95) | 8.45 GiB total: full-attention pool 4.70 GiB + sliding-window pool 3.76 GiB | 136,703 full + 109,362 SWA | Two separate pools. 136,703 is the full-attention context capacity; the SWA pool is sized separately. |
+
+### 2026-12-21 03:14: Finding: SGLang renders tool output with the HF template's tojson
+- The gpt-oss HF chat template (used by SGLang) renders tool results as `... to=assistant<|channel|>commentary<|message|>" +
+  message.content|tojson + "<|end|>"` (verified in the model's template file), i.e. JSON-escaped. vLLM renders with
+  openai-harmony, which inserts tool output as raw text. Result: ~10% more prompt tokens on SGLang for the same requests
+  (session b77701ed turn 44: 40,185 vs 36,233). Unchanged in the baseline (stock behavior); candidate experiment later.
+
+### 2026-12-21 03:15-03:20: Runner + run definition prepared (not run)
+- scripts/run_workload_a.sh rewritten for Workload A (the old Weka/AgentX draft is gone): raw-payload directory mode,
+  sequential sampling, --use-server-token-count, warmup = max(8, 2 x concurrency) requests, 1,200 s window, 180 s grace,
+  --goodput "time_to_first_token:2000 inter_token_latency:25", --export-level records. Flags checked against --help and
+  validated by a dry run against a closed port (warmup + profiling phases initialised, no config errors).
+- AIPerf semantics verified in source: --concurrency limits concurrent sessions (each session's turns are sequential);
+  warmup and profiling share one dataset sampler, so measured sessions follow the warmup sessions.
+- scripts/run_baseline.sh: fresh server per run (empty prefix cache), nvidia-smi 1 s GPU log, /metrics before/after,
+  shutdown + GPU-free check.
+- Proposed (pending user approval): seeded shuffled session order (seed 20261221, configs/workload_a_order.tsv,
+  numbered symlinks in /workspace/data/workload_a/ordered) instead of manifest order, because the manifest is grouped by
+  subset and a 20-min window at c=1 covers only ~8 sessions (all from the first subset in manifest order).
+
+### 2026-12-21 03:16: Runtime estimate for a full 306-session replay (results/_setup/runtime_estimate.txt)
+- Totals: 17,531 turns, 14.5M prefill tokens (perfect caching, HF-template count), 8.29M output tokens (decode dominates).
+- Fit on the 45-turn checks: vLLM 5.25 ms/output token, SGLang 4.63 ms/output token (vLLM prefill coefficient skewed by its
+  cold first turn). c=1: vLLM ~12.5-14.3 h, SGLang ~11.5 h.
+- c=8 / c=32 are modeled, not measured (assumption: decode step time at batch 8-10 is 1.5-2.5x batch 1; KV caps resident
+  sessions at ~10 on vLLM and ~5 on SGLang for ~26-29K-token average contexts): vLLM ~2.5-4 h each, SGLang ~3.5-5 h each.
+- Conclusion: full replays (~35-40 h for 6 runs) are not feasible; fixed 20-min windows instead.
