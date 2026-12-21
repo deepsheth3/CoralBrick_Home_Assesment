@@ -544,7 +544,7 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   long-context agreement (unchanged at 4/40; FP8 drift comes from the full-attention layers); recall 33/40 ~ BF16, HumanEval
   within range. No benefit over plain FP8 worth 10% capacity.
 
-### 2026-12-22 00:00 UTC (16:00 PST): Step 4 prediction, logged before the run: FP8 KV + CPU KV offload at c=16
+### 2026-12-21 23:51 UTC (15:51 PST): Step 4 prediction, logged before the run: FP8 KV + CPU KV offload at c=16
 - Flags (verified in the saved --help): --kv-cache-dtype fp8 --kv-offloading-backend native --kv-offloading-size 186
   ("Size of the KV cache offloading buffer in GiB"; 186 GiB = 199.7 GB, the 200 GB cap). --cpu-offload-gb is weight offload, not used.
 - Mechanism: at c=16 FP8 (Run C) the 512K-token GPU KV fills, prefixes are evicted (hit 73.6%) and re-prefilled. Offload keeps
