@@ -17,3 +17,21 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - HF download probe: 88 MB/s single stream.
 - Surprise: hf repo is 196 GB total (root 65.3 GB + metal/ 65.2 + original/ 65.3). Downloading with --exclude metal/* original/*.
 - Surprise: HF warns this IP is near its anonymous-download quota.
+
+### 2026-12-21 02:02-02:20: Phase 1 downloads and installs
+- Model: openai/gpt-oss-120b rev b5c939de, 26 files, 65,276,859,410 bytes, all sizes match HF manifest (results/_setup/model_verify.txt). ~9.5 min.
+- First download attempt failed: `--exclude` takes one pattern per flag. Fixed in scripts/download_model.sh.
+- Installs OK (EXIT=0): vllm (uv, --torch-backend=auto), sglang (uv, CI-tested torch cu134 index), bench (aiperf 0.15.0, datasets, transformers, pandas).
+- Corpus: semianalysisai/cc-traces-weka-062126 rev 23f152f6 -> /workspace/data (1.85 GB, 393 traces, 98,827 requests).
+
+### 2026-12-21 02:12: Decision: AgentX --scenario preset replaced by plain Weka replay
+- Why: `--scenario inferencex-agentx-mvp` enforces min_benchmark_duration_seconds=900 (aiperf 0.15.0 source,
+  aiperf/common/scenario/inferencex_agentx_mvp.py). Our plan is 300 s per concurrency point.
+- Replacement: plain Weka replay with the scenario rules passed as explicit flags (scripts/run_workload_a.sh).
+  Results are labelled "AgentX-style", not AgentX. Corpus pinned: semianalysis_cc_traces_weka_062126.
+
+### 2026-12-21 02:12: Context-filter check (STOP condition hit)
+- scripts/context_filter_stats.py (same rule as aiperf --max-context-length: drop trace if peak recorded in+out > limit).
+- Per-request in+out: median 143,030 / p90 551,506 / max 996,579. Per-trace peak: median 226,315 / p90 696,834 / min 44,048.
+- 32,768: 0/393 traces kept (0 requests). 65,536: 7 traces (172 req). 131,072: 82 traces (20.9%, 3,132 req = 3.2%).
+- Surprise: no trace fits the planned 32K context at all. Paused for a decision from the user.

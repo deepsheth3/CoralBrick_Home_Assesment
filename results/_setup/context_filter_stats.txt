@@ -1,0 +1,6 @@
+traces=393 requests=98827
+per-request in+out: median=143030 p90=551506 max=996579
+per-trace peak in+out: median=226315 p90=696834 max=996579 min=44048
+limit=32768: traces kept 0/393 (0.0%), requests in kept traces 0/98827 (0.0%); individual requests <= limit 9796 (9.9%)
+limit=65536: traces kept 7/393 (1.8%), requests in kept traces 172/98827 (0.2%); individual requests <= limit 24744 (25.0%)
+limit=131072: traces kept 82/393 (20.9%), requests in kept traces 3132/98827 (3.2%); individual requests <= limit 46142 (46.7%)
