@@ -1,0 +1,248 @@
+03:06:10.454 INFO     Starting AIPerf System (_single_run.py:82)
+03:06:10.464 INFO     [OK] Tokenizer /workspace/models/gpt-oss-120b detected (tokenizer_display.py:297)
+03:06:10.464 INFO     1 tokenizer validated | 0.0s (tokenizer_display.py:306)
+03:06:10.465 INFO     Prefetching 1 tokenizer into HF cache... (tokenizer_validator.py:129)
+03:06:11.994 INFO       Cached /workspace/models/gpt-oss-120b (1.52s) (tokenizer_validator.py:146)
+03:06:12.008 INFO     1 tokenizer cached • 1.5s (tokenizer_validator.py:166)
+03:06:12.474 INFO     Registered: Worker_Manager ('worker_manager') [0/0] (service_registry.py:196)
+03:06:12.475 INFO     Registered Worker Manager (id: 'worker_manager') (system_controller_dispatch.py:145)
+03:06:12.485 INFO     Registered: Gpu_Telemetry_Manager ('gpu_telemetry_manager') [0/0] (service_registry.py:196)
+03:06:12.485 INFO     Registered Gpu Telemetry Manager (id: 'gpu_telemetry_manager') (system_controller_dispatch.py:145)
+03:06:12.485 INFO     Registered Gpu Telemetry Manager (id: 'gpu_telemetry_manager') (system_controller_dispatch.py:145)
+03:06:12.490 INFO     Registered: Dataset_Manager ('dataset_manager') [0/0] (service_registry.py:196)
+03:06:12.490 INFO     Registered Dataset Manager (id: 'dataset_manager') (system_controller_dispatch.py:145)
+03:06:12.495 INFO     GPU telemetry export enabled: /workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/gpu_telemetry_export.jsonl (jsonl_writer.py:56)
+03:06:12.512 INFO     Telemetry streaming is disabled (set --otel-url and/or --mlflow-tracking-uri to enable) (otel_metrics_results_processor.py:127)
+03:06:12.514 INFO     Record metrics export enabled: /workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/profile_export.jsonl (record_export_jsonl_writer.py:70)
+03:06:12.518 INFO     RawRecordWriter initialized: /workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/raw_records/raw_records_record_processor_49a3b519.jsonl - FULL request/response data will be exported (files may be large) (raw_record_writer_processor.py:80)
+03:06:12.521 INFO     OutputsJsonRecordProcessor initialized: /workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/output_fragments/output_fragments_record_processor_49a3b519.jsonl (outputs_json_record_processor.py:111)
+03:06:12.526 INFO     Registered: Record_Processor ('record_processor_49a3b519') [0/0] (service_registry.py:196)
+03:06:12.526 INFO     Registered Record Processor (id: 'record_processor_49a3b519') (system_controller_dispatch.py:145)
+03:06:12.526 INFO     Registered Record Processor (id: 'record_processor_49a3b519') (system_controller_dispatch.py:145)
+03:06:12.537 INFO     Registered: Records_Manager ('records_manager') [0/0] (service_registry.py:196)
+03:06:12.537 INFO     Registered Records Manager (id: 'records_manager') (system_controller_dispatch.py:145)
+03:06:12.537 INFO     Registered Records Manager (id: 'records_manager') (system_controller_dispatch.py:145)
+03:06:12.567 INFO     Server Metrics: Discovered 1 endpoints: ['http://localhost:30000/metrics'] (manager.py:213)
+03:06:12.574 INFO     Registered Dataset Manager (id: 'dataset_manager') (system_controller_dispatch.py:145)
+03:06:12.590 INFO     Registered: Server_Metrics_Manager ('server_metrics_manager') [0/0] (service_registry.py:196)
+03:06:12.590 INFO     Registered Server Metrics Manager (id: 'server_metrics_manager') (system_controller_dispatch.py:145)
+03:06:12.590 INFO     Registered Server Metrics Manager (id: 'server_metrics_manager') (system_controller_dispatch.py:145)
+03:06:12.655 INFO     Registered: Worker ('worker_7f97800d') [0/0] (service_registry.py:196)
+03:06:12.655 INFO     Registered Worker (id: 'worker_7f97800d') (system_controller_dispatch.py:145)
+03:06:12.655 INFO     Registered Worker (id: 'worker_7f97800d') (system_controller_dispatch.py:145)
+03:06:12.678 INFO     Registered: Timing_Manager ('timing_manager') [0/0] (service_registry.py:196)
+03:06:12.678 INFO     Registered Timing Manager (id: 'timing_manager') (system_controller_dispatch.py:145)
+03:06:12.679 INFO     Registered Timing Manager (id: 'timing_manager') (system_controller_dispatch.py:145)
+03:06:12.946 INFO     System state: initializing -> configuring (system_controller.py:797)
+03:06:12.947 INFO     AIPerf System is CONFIGURING (system_controller.py:609)
+03:06:12.947 INFO     Configuring all services to start profiling (system_controller.py:810)
+03:06:12.948 INFO     Configuring tokenizers for inference result parser (resolve_alias: True) (inference_result_parser.py:120)
+03:06:12.949 INFO     Waiting for dataset to be configured before configuring timing (manager.py:182)
+03:06:12.969 WARNING  GPU Telemetry: http://localhost:9400/metrics is not reachable (manager.py:275)
+03:06:12.970 WARNING  GPU Telemetry: http://localhost:9401/metrics is not reachable (manager.py:275)
+03:06:12.971 INFO     DCGM telemetry skipped: no telemetry sources reachable (system_controller.py:1273)
+03:06:12.989 INFO     Server Metrics: Capturing baseline metrics... (manager.py:358)
+03:06:13.026 INFO     Configuring tokenizer(s) for dataset manager (dataset_manager.py:272)
+03:06:13.136 WARNING  Dropping non-finite (NaN/Inf) sample(s) from metric 'sglang:fwd_occupancy': 1 in this scrape; affected data will be missing from server_metrics_export. Further occurrences for this metric name will not be logged. (data_collector.py:374)
+03:06:13.149 INFO     Server metrics enabled - 1/1 endpoint(s) reachable. (system_controller.py:1301)
+03:06:14.494 INFO     Initialized tokenizers: {'/workspace/models/gpt-oss-120b': {'class': 'TokenizersBackend', 'name_or_path': '/workspace/models/gpt-oss-120b'}} in 1.55 seconds (inference_result_parser.py:146)
+03:06:14.536 INFO     Tokenizer(s) configured in 1.51 seconds (dataset_manager.py:276)
+03:06:14.537 INFO     Configuring dataset for dataset_manager (dataset_manager.py:282)
+03:06:14.946 INFO     Using explicit dataset format: raw_payload (custom.py:73)
+03:06:14.947 INFO     Loaded 1 conversations (1 total turns) from directory (raw_payload.py:126)
+03:06:14.965 INFO     Memory-mapped backing store initialized (streaming to /tmp/aiperf_mmap_23c2056485bd/dataset.dat) (memory_map_utils.py:166)
+03:06:14.966 INFO     Data file finalized: 1 conversations, 0.07 MB (memory_map_utils.py:337)
+03:06:14.967 INFO     Index file created: /tmp/aiperf_mmap_23c2056485bd/index.dat (memory_map_utils.py:344)
+03:06:14.967 INFO     Backing store finalized: client_type=DatasetClientStoreType.MEMORY_MAP format=MemoryMapFormat.PAYLOAD_BYTES data_file_path=PosixPath('/tmp/aiperf_mmap_23c2056485bd/dataset.dat') index_file_path=PosixPath('/tmp/aiperf_mmap_23c2056485bd/index.dat') conversation_count=1 total_size_bytes=69786 compressed=False compressed_data_file_path=None compressed_index_file_path=None compressed_size_bytes=0 (dataset_manager.py:1079)
+03:06:14.967 INFO     sampling strategy: sequential, unique conversations: 1, unique turn count: 1 (dataset_manager.py:1097)
+03:06:14.968 INFO     Skipping inputs.json generation (dataset_manager.py:286)
+03:06:14.978 INFO     Initialized 1 phase(s): ['Profiling'] (phase_orchestrator.py:364)
+03:06:15.077 INFO     Dataset client initialized and freed 1 conversations from memory (dataset_manager.py:365)
+03:06:15.190 INFO     Populated mmap cache entry /root/.cache/aiperf/dataset_mmap/128d98baf793e07321c36e0434710864 (mmap_cache.py:661)
+03:06:15.190 INFO     Dataset configured in 0.65 seconds (dataset_manager.py:295)
+03:06:15.191 INFO     All services configured in 2.24 seconds (system_controller.py:820)
+03:06:15.193 INFO     System state: configuring -> ready (system_controller.py:797)
+03:06:15.194 INFO     AIPerf System is CONFIGURED (system_controller.py:630)
+03:06:15.195 INFO     Server Metrics: Started 1 collector(s) successfully (manager.py:512)
+03:06:15.196 INFO     All services started profiling successfully (system_controller.py:840)
+03:06:15.196 INFO     System state: ready -> profiling (system_controller.py:797)
+03:06:15.196 INFO     AIPerf System is PROFILING (system_controller.py:640)
+03:06:15.196 INFO     Waiting for result domains: profile, server_metrics (system_controller.py:1949)
+03:06:15.206 INFO     Creating interval generator: pattern=concurrency_burst, rate=None, smoothness=None (request_rate.py:119)
+03:06:15.207 NOTICE   Phase profiling (profiling) started | phase_index=0 | profiling_index=0 | target: 1 requests (runner.py:781)
+03:06:15.208 INFO     Credit phase start: profiling (records_manager.py:1651)
+03:06:15.211 INFO     Rate loop pacing via timerfd (kernel hrtimer) (request_rate.py:149)
+03:06:15.212 NOTICE   Phase profiling (profiling) sending complete | sent=1, completed=0, in_flight=1 | sessions: sent=1, completed=0 (runner.py:1261)
+Profiling: 0/1 |[32m          [0m|   0% [00:00<?]03:06:15.213 INFO     Sent 1 requests. Waiting for all to complete... (records_manager.py:1683)
+03:06:28.109 NOTICE   Phase profiling (profiling) complete | completed=1, cancelled=0, worker_errors=0 | sessions: completed=1, cancelled=0 | elapsed=12.90s (runner.py:1387)
+03:06:28.110 NOTICE   All credits completed (phase_orchestrator.py:381)
+03:06:28.111 INFO     Received CREDIT_PHASE_COMPLETE message, Phase complete: PhaseRecordsStats(phase=CreditPhase.PROFILING, phase_index=0, profiling_index=0, phase_name='profiling', phase_kind='profiling', start_ns=1797822375206994851, sent_end_ns=1797822375212369686, requests_end_ns=1797822388109394315, baseline_start_ns=1797822375206967591, baseline_end_ns=1797822388109424668, total_expected_requests=1, expected_duration_sec=None, expected_num_sessions=None, expected_grace_period_sec=None, final_requests_sent=None, final_requests_completed=1, final_requests_cancelled=0, final_request_errors=0, final_sent_sessions=None, final_completed_sessions=None, final_cancelled_sessions=None, timeout_triggered=False, grace_period_timeout_triggered=False, was_cancelled=False, sessions_ended_on_truncation=0, turns_skipped_on_truncation=0, records_end_ns=None, success_records=0, error_records=0) (records_manager.py:1712)
+03:06:28.111 NOTICE   All requests have completed, please wait for the results to be processed (currently 0 of 1 records processed)... (records_manager.py:1723)
+Profiling: 1/1 |[32m██████████[0m| 100% [00:12<00:00]03:06:28.112 INFO     All credits complete, please wait for the results to be processed... (records_manager.py:1768)
+03:06:28.112 INFO     Received credits complete from 'timing_manager' (system_controller.py:927)
+Profiling: 1/1 |[32m██████████[0m| 100% [00:12<00:00]03:06:28.113 INFO     System state: profiling -> processing (system_controller.py:797)
+Processing Records: 0/1 |[34m          [0m|   0% [00:00<?]03:06:28.186 WARNING  OSL mismatch: got 983 tokens (requested 2826, diff -65.2%) (osl_mismatch_metrics.py:193)
+03:06:28.200 WARNING  Token usage is reported but no prompt-cache read tokens were seen (usage.prompt_tokens_details.cached_tokens absent). If your server uses prefix/KV caching, enable cache reporting so AIPerf can populate the prompt-cache metrics: vLLM --enable-prompt-tokens-details, SGLang --enable-cache-report (TRT-LLM reports it by default). (records_manager.py:1235)
+03:06:28.200 WARNING  Token usage is reported but no prompt-cache read tokens were seen (usage.prompt_tokens_details.cached_tokens absent). If your server uses prefix/KV caching, enable cache reporting so AIPerf can populate the prompt-cache metrics: vLLM --enable-prompt-tokens-details, SGLang --enable-cache-report (TRT-LLM reports it by default). (accumulator.py:258)
+03:06:28.204 INFO     Processed 1 valid requests and 0 errors (1 total). (records_manager.py:1431)
+03:06:28.204 INFO     Received all records, processing now... (records_manager.py:1453)
+Processing Records: 1/1 |[34m██████████[0m| 100% [00:00<00:00]03:06:28.207 INFO     Waiting 1.9s for server metrics flush period (profiling complete)... (manager.py:802)
+03:06:30.119 INFO     Server Metrics: Profiling complete, capturing final metrics... (manager.py:828)
+03:06:30.363 INFO     Processing records results... (records_manager.py:2762)
+03:06:30.388 INFO     Waiting for result domains: profile (system_controller.py:1949)
+03:06:30.424 INFO     _finalize_and_process_results completed (records_manager.py:1602)
+03:06:30.424 INFO     System state: processing -> stopping (system_controller.py:797)
+03:06:30.424 INFO     All results received, initiating shutdown (system_controller.py:1944)
+03:06:30.425 INFO     System state: stopping -> shutdown (system_controller.py:797)
+03:06:31.033 INFO     Exporting all records (exporter_manager.py:97)
+03:06:31.139 INFO     Aggregating 1 raw record files from /workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/raw_records to /workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/profile_export_raw.jsonl (raw_record_writer_processor.py:229)
+03:06:31.242 INFO     Aggregated 1 raw records to /workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/profile_export_raw.jsonl (raw_record_writer_processor.py:245)
+03:06:31.245 INFO     Exported 1 records (0 warmup) to /workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/outputs.json (outputs_json_exporter.py:87)
+03:06:31.245 INFO     Exporting console data (exporter_manager.py:527)
+
+
+                                              NVIDIA AIPerf | LLM Metrics: Effective                                              
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┓
+┃                                    Metric ┃       avg ┃       min ┃        max ┃       p99 ┃       p90 ┃       p50 ┃       std ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━┩
+│          Effective Concurrency (requests) │      1.00 │      0.00 │       1.00 │      1.00 │      1.00 │      1.00 │      0.03 │
+│  Effective Decode Throughput (tokens/sec) │     76.11 │      0.00 │   1,787.93 │    395.38 │    382.25 │      6.68 │    147.60 │
+│ Effective Prefill Throughput (tokens/sec) │  1,209.00 │      0.00 │ 141,397.26 │      0.00 │      0.00 │      0.00 │ 13,018.74 │
+│   Effective Decode Concurrency (requests) │      0.99 │      0.00 │       1.00 │      1.00 │      1.00 │      1.00 │      0.10 │
+│  Effective Prefill Concurrency (requests) │      0.01 │      0.00 │       1.00 │      0.00 │      0.00 │      0.00 │      0.09 │
+│   Effective Total Throughput (tokens/sec) │  1,285.11 │      0.00 │ 141,397.26 │     76.86 │     76.86 │     76.86 │ 13,011.67 │
+│      Effective Decode Throughput Per User │     76.11 │      0.00 │   1,787.93 │    395.38 │    382.25 │      6.68 │    147.60 │
+│                         (tokens/sec/user) │           │           │            │           │           │           │           │
+│     Effective Prefill Throughput Per User │  1,209.00 │      0.00 │ 141,397.26 │      0.00 │      0.00 │      0.00 │ 13,018.74 │
+│                         (tokens/sec/user) │           │           │            │           │           │           │           │
+│                 Tokens In Flight (tokens) │ 16,170.63 │      0.00 │  16,582.00 │ 16,582.00 │ 16,454.51 │ 16,211.60 │    598.57 │
+│         Effective Latency (CO-aware) (ms) │ 12,888.85 │ 12,888.85 │  12,888.85 │ 12,888.85 │ 12,888.85 │ 12,888.85 │      0.00 │
+└───────────────────────────────────────────┴───────────┴───────────┴────────────┴───────────┴───────────┴───────────┴───────────┘
+                                                NVIDIA AIPerf | LLM Metrics: Active                                                 
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━┓
+┃                                 Metric ┃        avg ┃        min ┃        max ┃        p99 ┃        p90 ┃        p50 ┃       std ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━┩
+│  Active Decode Throughput (tokens/sec) │      76.86 │       0.00 │   1,787.93 │     395.38 │     382.36 │       6.68 │    148.13 │
+│ Active Prefill Throughput (tokens/sec) │ 141,397.26 │ 141,397.26 │ 141,397.26 │ 141,397.26 │ 141,397.26 │ 141,397.26 │      0.00 │
+│      Active Decode Throughput Per User │      76.86 │       0.00 │   1,787.93 │     395.38 │     382.36 │       6.68 │    148.13 │
+│                      (tokens/sec/user) │            │            │            │            │            │            │           │
+│     Active Prefill Throughput Per User │ 141,397.26 │ 141,397.26 │ 141,397.26 │ 141,397.26 │ 141,397.26 │ 141,397.26 │      0.00 │
+│                      (tokens/sec/user) │            │            │            │            │            │            │           │
+│   Active Total Throughput (tokens/sec) │   1,286.65 │      76.86 │ 141,397.26 │      76.86 │      76.86 │      76.86 │ 13,019.40 │
+└────────────────────────────────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴───────────┘
+                                           NVIDIA AIPerf | LLM Metrics: Usage                                            
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━┓
+┃                                 Metric ┃       avg ┃       min ┃       max ┃       p99 ┃       p90 ┃       p50 ┃  std ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━┩
+│           Usage Prompt Tokens (tokens) │ 17,642.00 │ 17,642.00 │ 17,642.00 │ 17,642.00 │ 17,642.00 │ 17,642.00 │ 0.00 │
+│       Usage Completion Tokens (tokens) │  2,826.00 │  2,826.00 │  2,826.00 │  2,826.00 │  2,826.00 │  2,826.00 │ 0.00 │
+│        Usage Reasoning Tokens (tokens) │    232.00 │    232.00 │    232.00 │    232.00 │    232.00 │    232.00 │ 0.00 │
+│            Usage Total Tokens (tokens) │ 20,468.00 │ 20,468.00 │ 20,468.00 │ 20,468.00 │ 20,468.00 │ 20,468.00 │ 0.00 │
+│     Total Usage Prompt Tokens (tokens) │ 17,642.00 │       N/A │       N/A │       N/A │       N/A │       N/A │  N/A │
+│ Total Usage Completion Tokens (tokens) │  2,826.00 │       N/A │       N/A │       N/A │       N/A │       N/A │  N/A │
+│  Total Usage Reasoning Tokens (tokens) │    232.00 │       N/A │       N/A │       N/A │       N/A │       N/A │  N/A │
+│      Total Usage Total Tokens (tokens) │ 20,468.00 │       N/A │       N/A │       N/A │       N/A │       N/A │  N/A │
+└────────────────────────────────────────┴───────────┴───────────┴───────────┴───────────┴───────────┴───────────┴──────┘
+                                                   NVIDIA AIPerf | LLM Metrics                                                   
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━┓
+┃                                         Metric ┃       avg ┃       min ┃       max ┃       p99 ┃       p90 ┃       p50 ┃  std ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━┩
+│                       Time to First Token (ms) │    110.32 │    110.32 │    110.32 │    110.32 │    110.32 │    110.32 │ 0.00 │
+│                      Time to Second Token (ms) │      4.59 │      4.59 │      4.59 │      4.59 │      4.59 │      4.59 │ 0.00 │
+│                Time to First Output Token (ms) │  1,529.94 │  1,529.94 │  1,529.94 │  1,529.94 │  1,529.94 │  1,529.94 │ 0.00 │
+│                           Request Latency (ms) │ 12,625.45 │ 12,625.45 │ 12,625.45 │ 12,625.45 │ 12,625.45 │ 12,625.45 │ 0.00 │
+│                           Decode Duration (ms) │ 12,515.13 │ 12,515.13 │ 12,515.13 │ 12,515.13 │ 12,515.13 │ 12,515.13 │ 0.00 │
+│                      Full Decode Duration (ms) │ 12,777.10 │ 12,777.10 │ 12,777.10 │ 12,777.10 │ 12,777.10 │ 12,777.10 │ 0.00 │
+│                       Inter Token Latency (ms) │     12.74 │     12.74 │     12.74 │     12.74 │     12.74 │     12.74 │ 0.00 │
+│              Full-Response Inter Token Latency │     13.01 │     13.01 │     13.01 │     13.01 │     13.01 │     13.01 │ 0.00 │
+│                                           (ms) │           │           │           │           │           │           │      │
+│               Output Token Throughput Per User │     78.47 │     78.47 │     78.47 │     78.47 │     78.47 │     78.47 │ 0.00 │
+│                              (tokens/sec/user) │           │           │           │           │           │           │      │
+│  E2E Output Token Throughput (tokens/sec/user) │     77.86 │     77.86 │     77.86 │     77.86 │     77.86 │     77.86 │ 0.00 │
+│ Full-Response Output Token Throughput Per User │     76.86 │     76.86 │     76.86 │     76.86 │     76.86 │     76.86 │ 0.00 │
+│                              (tokens/sec/user) │           │           │           │           │           │           │      │
+│                Output Sequence Length (tokens) │    983.00 │    983.00 │    983.00 │    983.00 │    983.00 │    983.00 │ 0.00 │
+│                 Input Sequence Length (tokens) │ 15,599.00 │ 15,599.00 │ 15,599.00 │ 15,599.00 │ 15,599.00 │ 15,599.00 │ 0.00 │
+│           Output Token Throughput (tokens/sec) │     76.19 │       N/A │       N/A │       N/A │       N/A │       N/A │  N/A │
+│            Input Token Throughput (tokens/sec) │  1,209.00 │       N/A │       N/A │       N/A │       N/A │       N/A │  N/A │
+│              Request Throughput (requests/sec) │      0.08 │       N/A │       N/A │       N/A │       N/A │       N/A │  N/A │
+│           Completed Requests (Success + Error) │      1.00 │       N/A │       N/A │       N/A │       N/A │       N/A │  N/A │
+│                                     (requests) │           │           │           │           │           │           │      │
+│                         Request Error Rate (%) │      0.00 │       N/A │       N/A │       N/A │       N/A │       N/A │  N/A │
+│                       Request Count (requests) │      1.00 │       N/A │       N/A │       N/A │       N/A │       N/A │  N/A │
+└────────────────────────────────────────────────┴───────────┴───────────┴───────────┴───────────┴───────────┴───────────┴──────┘
+
+Token usage is reported but no prompt-cache read tokens were seen (usage.prompt_tokens_details.cached_tokens absent). If your server uses 
+prefix/KV caching, enable cache reporting so AIPerf can populate the prompt-cache metrics: vLLM --enable-prompt-tokens-details, SGLang 
+--enable-cache-report (TRT-LLM reports it by default).
+
+
+╭──────────────────────────────────────────── GPU Telemetry Platform ─────────────────────────────────────────────╮
+│  Platform: unknown                                                                                              │
+│  Metric semantics are platform-specific; cross-platform comparisons require workload and collector validation.  │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+No GPU telemetry data collected during the benchmarking run.
+
+╭──────────────────────────────────── Token Count Discrepancy Warning ─────────────────────────────────────╮
+│  1 of 1 requests (100.0%) show a difference exceeding 10% between:                                       │
+│    - API-reported usage tokens (from 'usage' field)                                                      │
+│    - Client-computed token counts (from tokenization)                                                    │
+│                                                                                                          │
+│  Possible Causes:                                                                                        │
+│    - Different tokenization methods (API vs client)                                                      │
+│    - API special tokens or preprocessing                                                                 │
+│                                                                                                          │
+│  Investigation Steps:                                                                                    │
+│    1. Review profile_export.jsonl for per-request usage_*_diff_pct values                                │
+│    2. Verify client tokenizer matches the model's tokenizer                                              │
+│    3. Use server token counts: --use-server-token-count (disables client tokenization and diff metrics)  │
+│    4. Adjust threshold: AIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10                                       │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭───────────────────────────── Output Sequence Length Mismatch Warning ──────────────────────────────╮
+│  1 of 1 requests (100.0%) have output length differing from requested by more than the threshold.  │
+│  Threshold (tokens): min(requested x 5%, 50)                                                       │
+│  Average mismatch: -65.2%                                                                          │
+│                                                                                                    │
+│  Why: Server hit EOS token before reaching requested output length.                                │
+│                                                                                                    │
+│  Fix Options:                                                                                      │
+│    - --extra-inputs ignore_eos:true - Generate until max_tokens (vLLM, TensorRT-LLM)               │
+│    - --extra-inputs min_tokens:<N> - Set minimum output length (vLLM, TensorRT-LLM, SGLang)        │
+│    - --use-server-token-count - Use server-reported token counts if tokenizer mismatch suspected   │
+│                                                                                                    │
+│  Diagnostics:                                                                                      │
+│    - Review profile_export.jsonl -> osl_mismatch_diff_pct for per-request values                   │
+│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5                                           │
+│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50                                    │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+CLI Command: aiperf profile --url 'localhost:30000' --model '/workspace/models/gpt-oss-120b' 
+--tokenizer '/workspace/models/gpt-oss-120b' --endpoint-type 'chat' --streaming 
+--custom-dataset-type 'raw-payload' --input-file 
+'/workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/input' --concurrency 1 
+--request-count 1 --export-level 'raw' --ui 'simple' --output-artifact-dir 
+'/workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf'
+Benchmark Duration: 12.63 sec
+CSV Export: 
+/workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/profile_export_aiperf.c
+sv
+JSON Export: 
+/workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/profile_export_aiperf.j
+son
+Raw Records: 
+/workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/profile_export_raw.json
+l
+Server Metrics CSV Export: 
+/workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/server_metrics_export.c
+sv
+Server Metrics JSON Export: 
+/workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/server_metrics_export.j
+son
+Outputs JSON: 
+/workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/outputs.json
+Log File: 
+/workspace/takehome/results/20261221-0259-sglang-checks-c1/ttft_check/aiperf/logs/aiperf.log
+

@@ -10,6 +10,7 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 | end Phase 1 (paused at context decision) | 02:12 | 0 h 18 min |
 | vLLM smoke + corpus stats done, paused for corpus decision | 02:34 | 0 h 40 min |
 | Workload A built, vLLM cache check, SGLang smoke done; paused before baselines | 02:56 | 1 h 02 min |
+| SGLang parsers + checks, vLLM checks done; paused before baselines | 03:13 | 1 h 19 min |
 
 ## Entries
 
@@ -108,3 +109,42 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   sglang:swa_token_usage, sglang:num_retracted_reqs (SGLang's preemption), sglang:num_running_reqs / num_queue_reqs.
 - Surprise: same Workload A turn renders to 4,477 tokens on SGLang vs 4,548 on vLLM (different harmony rendering paths).
 - Shut down; nvidia-smi 0 MiB, no processes.
+
+### 2026-12-21 02:58: Decisions (user): SGLang keeps --mem-fraction-static 0.95; adds --reasoning-parser gpt-oss --tool-call-parser gpt-oss
+- Reason: without the parsers, tool calls come back as raw text, which isn't a usable agent API, and vLLM parses gpt-oss output
+  by default. Correctness, not tuning. No memory tuning in the baseline.
+- scripts/serve_sglang.sh: `sglang serve --model-path /workspace/models/gpt-oss-120b --context-length 131072 --port 30000
+  --enable-metrics --mem-fraction-static 0.95 --reasoning-parser gpt-oss --tool-call-parser gpt-oss`
+
+### 2026-12-21 02:59-03:07: SGLang checks (results/20261221-0259-sglang-checks-c1/)
+- Startup with parsers: no CUDA/PTX/toolchain errors; ready in 69 s (02:59:10 launch -> 03:00:19; compile caches warm).
+- Prefix-cache check, session b77701ed (scripts/prefix_cache_check.py, now engine-aware; SGLang hit = realtime_tokens_total
+  {mode=prefill_cache} / (prefill_cache + prefill_compute) deltas): per-turn hit rate == ideal on all 45 turns (page size 1,
+  so no partial-block loss). usage.prompt_tokens_details is not populated by stock SGLang.
+- Surprise: SGLang renders the same requests ~10% longer than vLLM (turn 44: 40,185 vs 36,233 tokens). Cause (turn 2 diff,
+  render_turn2_*.txt): SGLang uses the HF chat template, which JSON-encodes tool results (`message.content|tojson`: quotes,
+  newlines as literal \n); vLLM renders gpt-oss with openai-harmony, which inserts tool output as raw text.
+  Same workload => SGLang prefills ~10% more prompt tokens. Stock behavior of each engine; not changed.
+- AIPerf TTFT check (one Workload A request, turn 7 of b77701ed, 2,826 output tokens; scripts/ttft_check.sh, inspect_sse.py):
+  TTFT = first chunk with reasoning_content (110.3 ms); the empty role chunk (103.6 ms) is skipped; first tool_calls chunk
+  1,529.9 ms = "time_to_first_output_token". So TTFT counts reasoning tokens.
+- Surprise: without --use-server-token-count AIPerf counted 983 output tokens vs server usage 2,826 (ignore_eos generation past
+  the model's natural end emits harmony control tokens that the parsers strip; SGLang also packs several tokens per chunk:
+  572 chunks). Its ITL was 12.74 ms (wrong). With --use-server-token-count: OSL 2,826, ITL 4.52 ms.
+  => All benchmark runs must use --use-server-token-count.
+- SGLang "Reasoning: low" confirmed server-side earlier (render_check.json in 20261221-0250-sglang-smoke-c1).
+
+### 2026-12-21 03:08-03:13: vLLM checks (results/20261221-0308-vllm-checks-c1/)
+- Server-side render via /tokenize (token counts equal chat prompt_tokens, 4,548 and 11,971, so the same renderer as chat):
+  with reasoning_effort -> "Reasoning: low"; without -> "Reasoning: medium".
+- AIPerf TTFT check: TTFT = first reasoning_content chunk (2,153.8 ms, cold 15,847-token prefill on a fresh server); empty role
+  chunk skipped. Without server counts OSL 633 vs usage 2,826 (same undercount). With --use-server-token-count (prefix now cached):
+  TTFT 68.8 ms, OSL 2,826, ITL 4.85 ms.
+- Note: usage.completion_tokens_details.reasoning_tokens differs by engine on similar outputs (vLLM 2,166 vs SGLang 232 of 2,826);
+  the engines count "reasoning" differently. Not used for any metric.
+
+### KV capacity (not directly comparable in tokens)
+| Engine | KV memory | Tokens reported | What the token figure means |
+|---|---|---|---|
+| vLLM 0.35.0 (default mem util 1.0) | 9.91 GiB | 256,348 | One shared block pool; tokens of full-length context it can hold. Sliding-window layers only keep the last 128 tokens per request. |
+| SGLang 1.0.1 (mem fraction 0.95) | 8.45 GiB total: full-attention pool 4.70 GiB + sliding-window pool 3.76 GiB | 136,703 full + 109,362 SWA | Two separate pools. 136,703 is the full-attention context capacity; the SWA pool is sized separately. |
