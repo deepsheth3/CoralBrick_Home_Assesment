@@ -1,0 +1,11 @@
+label=turboquant_k8v4 flags=--kv-cache-dtype turboquant_k8v4 startup_s=55 healthy=0
+(APIServer pid=22461) INFO 12-21 22:39:12 [startup.py:96] non-default args: {'model_tag': '/workspace/models/gpt-oss-120b', 'model': '/workspace/models/gpt-oss-120b', 'max_model_len': 131072, 'kv_cache_dtype': 'turboquant_k8v4'}
+(APIServer pid=22461) INFO 12-21 22:39:13 [cache.py:517] Using turboquant_k8v4 data type to store kv cache. It reduces the GPU memory footprint and boosts the performance. Meanwhile, it may cause accuracy drop without a proper scaling factor
+(EngineCore pid=22706) ERROR 12-21 22:39:39 [core.py:1808]     raise ValueError(
+(EngineCore pid=22706) ERROR 12-21 22:39:39 [core.py:1808] ValueError: No valid attention backend found for cuda with AttentionSelectorConfig(head_size=64, dtype=torch.bfloat16, kv_cache_dtype=turboquant_k8v4, block_size=None, use_mla=False, has_sink=True, use
+    raise ValueError(
+ValueError: No valid attention backend found for cuda with AttentionSelectorConfig(head_size=64, dtype=torch.bfloat16, kv_cache_dtype=turboquant_k8v4, block_size=None, use_mla=False, has_sink=True, use_sparse=False, use_mm_prefix=False, use_per_head_quant_scal
+    raise RuntimeError(
+RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}
+RUNG FAILED: not healthy within 720 s (or server exited)
+gpu_mem_after_MiB=0

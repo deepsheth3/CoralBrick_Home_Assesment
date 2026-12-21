@@ -466,3 +466,22 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Reorder (user): 4-bit KV is the focus (tests the user's OmniStack codec design through its closest production kernels):
   turboquant_4bit_nc, then int4_per_token_head, then residency prediction + c=16 on the better one, then fp8 + skip
   sliding_window, then EAGLE3 if the HF token is confirmed.
+
+### 2026-12-21 22:29-22:35 UTC: KV ladder rung (a2) BF16 recall v1 repeat + v2 (results/20261221-2229-vllm-kvladder-bf16-r2/)
+- v1 repeat: 18/40, identical breakdown to the first BF16 run (deterministic for these single requests).
+- v2 (unambiguous wording): 32/40 (anywhere 33/40, 1 length-capped); by bucket 14/16, 12/14, 6/10; by depth 0.1 9/13,
+  0.5 8/9, 0.9 15/18. v2 is the more informative recall baseline; v1 kept as specified.
+
+### 2026-12-21 22:35-22:39 UTC: KV ladder rung: turboquant_4bit_nc, then turboquant_k8v4 - BOTH FAILED TO START
+- Hypothesis: TurboQuant (Hadamard rotation + Lloyd-Max keys, closest production analogue of the OmniStack codec) runs
+  gpt-oss-120b with ~4x BF16 KV capacity.
+- One change: --kv-cache-dtype turboquant_4bit_nc (fallback turboquant_k8v4).
+- Result: both exit during engine init (startup 61 s / 55 s, GPU freed). Warning first: "TurboQuant is not yet compatible with
+  FlashAttention >= 3. Overriding flash_attn_version to 2." Exact error: "ValueError: No valid attention backend found for
+  cuda with AttentionSelectorConfig(head_size=64, dtype=torch.bfloat16, kv_cache_dtype=turboquant_4bit_nc, ..., has_sink=True,
+  ..., has_sliding_window=True, ...). Reasons: {FLASH_ATTN: [kv_cache_dtype not supported, attention sinks not supported,
+  FP8 KV requires FA3 (SM90), equal-d512 FA4 (SM90), or FA4 (SM100).], FLASHINFER: [kv_cache_dtype not supported],
+  TRITON_ATTN: [kv_cache_dtype not supported], FLEX_ATTENTION: [kv_cache_dtype not supported, attention sinks not supported],
+  TURBOQUANT: [attention sinks not supported, sliding window not supported]}."
+- Verdict: falsified for gpt-oss on vLLM 0.35. The only TurboQuant kernel lacks attention sinks and sliding windows, both
+  required by gpt-oss's hybrid attention. A rotation+Lloyd-Max codec needs a sink/SWA-aware attention kernel to serve this model.
