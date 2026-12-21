@@ -256,3 +256,14 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Surprise: vLLM c=1 has an intermittent ~1.2 s TTFT stall on 36 of 58 turns with >= 1,000 new tokens (not JIT; cause
   not identified); without it vLLM prefill is ~12% slower per token than SGLang on the same turns.
 - SGLang --swa-full-tokens-ratio is 0.8 (from server_args); used SWA peak 9-13%. Not changed.
+
+## Iteration 1: SGLang --swa-full-tokens-ratio 0.1 (user approved)
+
+### 2026-12-21 06:12: Change: SGLang adds --swa-full-tokens-ratio 0.1 (everything else identical to the SGLang baseline)
+- Reason: in the baseline the sliding-window (SWA) KV pool peaked at only 9.3% (c=8) / 12.8% (c=32) of its 109,362
+  tokens, while the full-attention pool (136,703 tokens) was at 100% and limited admission. Default ratio was 0.8.
+- Mechanism: serve_sglang.sh now passes any extra args through ("$@"); run_baseline.sh takes an optional tag + extra
+  serve flags and adds the tag to the folder name. With no extra args both produce exactly the baseline commands.
+  Runs: `run_baseline.sh sglang 8 swa0.1 --swa-full-tokens-ratio 0.1`, same for 32.
+- Pool check (results/20261221-0612-sglang-swa0.1-poolcheck/): full pool 223,695 tokens (+64%, was 136,703), SWA pool
+  22,369 tokens (was 109,362), KV memory unchanged at 8.45 GB. Matches the prediction. No errors at startup.

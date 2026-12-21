@@ -1,13 +1,14 @@
 #!/bin/bash
 # One baseline run: fresh server (empty prefix cache) -> Workload A -> shutdown -> confirm GPU memory freed.
-# Usage: run_baseline.sh <vllm|sglang> <concurrency>      (run inside tmux)
+# Usage: run_baseline.sh <vllm|sglang> <concurrency> [tag extra-serve-flags...]   (run inside tmux)
+# tag (e.g. swa0.1) is added to the run folder name; extra serve flags are passed to serve_<engine>.sh.
 set -uo pipefail
-ENGINE=$1; C=$2; T=/workspace/takehome
+ENGINE=$1; C=$2; T=/workspace/takehome; TAG=${3:+-$3}; EXTRA="${*:4}"
 case $ENGINE in vllm) PORT=8000 ;; sglang) PORT=30000 ;; *) echo "engine?"; exit 1 ;; esac
-RUN=$T/results/$(date -u +%Y%m%d-%H%M)-$ENGINE-workloadA-c$C
+RUN=$T/results/$(date -u +%Y%m%d-%H%M)-$ENGINE$TAG-workloadA-c$C
 mkdir -p "$RUN"
 [ "$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits)" -lt 100 ] || { echo "GPU busy, abort"; exit 1; }
-tmux new-session -d -s "srv_$ENGINE" "$T/scripts/serve_$ENGINE.sh $RUN $PORT"
+tmux new-session -d -s "srv_$ENGINE" "$T/scripts/serve_$ENGINE.sh $RUN $PORT $EXTRA"
 for i in $(seq 1 120); do sleep 5; curl -sf "localhost:$PORT/health" >/dev/null && break; done
 curl -sf "localhost:$PORT/health" >/dev/null || { echo "server not healthy"; tmux kill-session -t "srv_$ENGINE"; exit 1; }
 nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used,power.draw --format=csv -l 1 > "$RUN/gpu_util.csv" &
