@@ -433,3 +433,12 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   TTFT p50/p90/p99 247/447/2,580 ms (stock 354/9,320/14,639). ITL p50/p90/p99 11.5/14.8/42.8 ms (stock 12.3/38.2/73.2).
   Output 523 tok/s (+120%). Cache hit 97.8% (47.6%). Peak KV 63% (100%). Preemptions 0. Stable (max TTFT 6.4 s).
 - Verdict: confirmed. Both p90 SLOs met at c=8 for the first time.
+
+### 2026-12-21 21:38-22:01 UTC: Run C: FP8 KV c=16 (results/20261221-2138-vllm-fp8kv-workloadA-c16/)
+- Hypothesis: with 2x KV capacity, c=16 fits (about 512K / 30K ~ 17 sessions) and goodput rises above FP8 c=8.
+- One change vs Run B: concurrency 8 -> 16 (same FP8 config). `run_baseline.sh vllm 16 fp8kv --kv-cache-dtype fp8`.
+- Result: 1,511 requests, 2 errors (0.13%). Goodput 0.785 req/s (63% good) vs 1.176 at c=8. TTFT p50/p90/p99 303/2,647/7,693 ms.
+  ITL p50/p90/p99 16.7/46.5/103.1 ms. Output 495 tok/s (c=8: 523). Cache hit 73.6%. Peak KV 99%. Preemptions 0.
+  Waiting peak 6. Stable (max TTFT 12.3 s). Mean GPU util 84%.
+- Verdict: falsified. c=16 refills the KV cache (99%), the cache hit drops (98% -> 74%), and both p90 SLOs are missed
+  (TTFT 2.6 s, ITL 46.5 ms). FP8 headline concurrency = c=8. ITL p90 > 25 ms keeps Run D (session cap) in the plan.
