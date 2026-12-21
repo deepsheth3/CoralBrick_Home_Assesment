@@ -535,3 +535,19 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   closer to BF16 than plain FP8, if part of FP8's drift comes from the sliding-window layers.
 - One change vs plain FP8: --kv-cache-dtype-skip-layers sliding_window (flag verified in --help: "Layer patterns to skip KV
   cache quantization. Accepts layer indices ... or attention type names (e.g., 'sliding_window')").
+- Result (fp8 + skip sliding_window, results/20261221-2338-vllm-kvladder-fp8-skipswa/): startup 257 s; 18 layers FLASH_ATTN (BF16
+  KV, even layers 0-34 = sliding window) + 18 layers FLASH_ATTN [kv_cache=fp8] (odd layers 1-35 = full attention). KV 461,128
+  tokens (1.80x BF16; plain FP8 2.00x). HumanEval+ 148 / 140 (BF16 150, 148 / 140, 136). Long-context vs BF16 run 1: 4/40
+  (2/16, 2/14, 0/10; median first divergence 9 vs plain FP8 6, floor 14). Recall v2 33/40 (11/16, 13/14, 9/10; depth 9/13, 7/9,
+  17/18) vs BF16 32/40: lost 4 (all 20-32K), gained 5. Decode 212 / 206 / 190 tok/s = 102% / 106% / 107% of BF16. Harmony warnings 0.
+- Verdict: (a) capacity: falsified (1.80x, not >= 1.9x: the BF16 sliding-window layers cost 10%). (b) accuracy: falsified for
+  long-context agreement (unchanged at 4/40; FP8 drift comes from the full-attention layers); recall 33/40 ~ BF16, HumanEval
+  within range. No benefit over plain FP8 worth 10% capacity.
+
+### 2026-12-22 00:00 UTC (16:00 PST): Step 4 prediction, logged before the run: FP8 KV + CPU KV offload at c=16
+- Flags (verified in the saved --help): --kv-cache-dtype fp8 --kv-offloading-backend native --kv-offloading-size 186
+  ("Size of the KV cache offloading buffer in GiB"; 186 GiB = 199.7 GB, the 200 GB cap). --cpu-offload-gb is weight offload, not used.
+- Mechanism: at c=16 FP8 (Run C) the 512K-token GPU KV fills, prefixes are evicted (hit 73.6%) and re-prefilled. Offload keeps
+  evicted blocks in host RAM and restores them instead of recomputing; running requests still need GPU KV.
+- Prediction (a): prefix-cache hit rate > 90% (Run C 73.6%). Prediction (b): TTFT p90 <= 2 s and ITL p90 <= 25 ms
+  (Run C 2,647 ms / 46.5 ms). Verdicts given separately after the run.

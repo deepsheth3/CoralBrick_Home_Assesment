@@ -1,0 +1,43 @@
+acc78958 turn  22 prompt  21568 out 128 ttft 2.772s decode 213.2 tok/s
+9b2a6284 turn  25 prompt  25004 out 128 ttft 0.951s decode 211.2 tok/s
+31d3539c turn  26 prompt  22624 out  72 ttft 2.676s decode 211.6 tok/s
+fa8d4005 turn  22 prompt  25876 out 128 ttft 5.248s decode 211.5 tok/s
+0e81bc64 turn  35 prompt  24511 out 128 ttft 4.273s decode 211.6 tok/s
+83209dd0 turn  37 prompt  22141 out 128 ttft 6.305s decode 211.9 tok/s
+d14f12ac turn  37 prompt  21287 out  90 ttft 2.687s decode 211.8 tok/s
+7c94dc27 turn  23 prompt  26202 out 128 ttft 2.914s decode 210.8 tok/s
+ed8a0959 turn  51 prompt  25482 out  82 ttft 0.947s decode 211.1 tok/s
+33a569bc turn  24 prompt  24512 out 128 ttft 2.712s decode 211.5 tok/s
+fe742a8e turn  10 prompt  21418 out 128 ttft 4.621s decode 213.3 tok/s
+13417aee turn  19 prompt  25806 out 103 ttft 3.4s decode 210.7 tok/s
+bc4e0886 turn  41 prompt  22199 out  35 ttft 3.508s decode 212.0 tok/s
+ce6f8e95 turn  46 prompt  26318 out  80 ttft 2.544s decode 211.7 tok/s
+c99c5a54 turn  35 prompt  28098 out 105 ttft 0.977s decode 209.9 tok/s
+43ac8c51 turn  45 prompt  49352 out 128 ttft 3.915s decode 203.1 tok/s
+60f86184 turn  41 prompt  39320 out 128 ttft 3.38s decode 206.7 tok/s
+64d1371b turn  42 prompt  40014 out 127 ttft 3.417s decode 206.5 tok/s
+800584d6 turn  63 prompt  49258 out 104 ttft 4.166s decode 205.6 tok/s
+7f26b1b5 turn  50 prompt  37606 out  34 ttft 3.359s decode 207.3 tok/s
+eceda532 turn  83 prompt  41848 out  35 ttft 1.694s decode 205.9 tok/s
+5d1e43b0 turn  49 prompt  37771 out 128 ttft 1.422s decode 207.0 tok/s
+abfac46c turn  77 prompt  52210 out 128 ttft 4.234s decode 202.0 tok/s
+c90f45c5 turn  47 prompt  52433 out 128 ttft 3.835s decode 202.1 tok/s
+863e7fed turn  38 prompt  43202 out 101 ttft 3.567s decode 206.1 tok/s
+721b2f3e turn  77 prompt  47605 out 113 ttft 3.494s decode 203.9 tok/s
+10b548bb turn  44 prompt  51550 out  96 ttft 3.959s decode 203.2 tok/s
+6d48a00d turn  87 prompt  46947 out 128 ttft 3.538s decode 199.8 tok/s
+15ac0721 turn  42 prompt  41980 out  63 ttft 1.67s decode 206.4 tok/s
+53d01619 turn  23 prompt  25814 out 107 ttft 0.899s decode 211.0 tok/s
+b5217808 turn 111 prompt  99449 out  50 ttft 5.331s decode 189.3 tok/s
+122b6d2f turn  93 prompt  77230 out  77 ttft 3.645s decode 191.9 tok/s
+2812ace9 turn  74 prompt  67729 out 117 ttft 4.424s decode 197.7 tok/s
+c455d2e3 turn  62 prompt  87825 out 128 ttft 6.644s decode 188.6 tok/s
+19d8dcbc turn  99 prompt  65047 out  88 ttft 4.456s decode 198.7 tok/s
+62f7f1a8 turn 143 prompt  77988 out 106 ttft 7.664s decode 188.0 tok/s
+d82536cb turn 146 prompt 103093 out  41 ttft 5.647s decode 186.3 tok/s
+b1f03c34 turn  99 prompt  89128 out 101 ttft 6.412s decode 188.2 tok/s
+1d10ca91 turn 165 prompt  92072 out  67 ttft 7.866s decode 190.1 tok/s
+0bec75d0 turn 104 prompt  78725 out 128 ttft 3.712s decode 191.0 tok/s
+bucket 20-32K: n=16 median decode 211.55 tok/s
+bucket 32-64K: n=14 median decode 205.75 tok/s
+bucket 64-120K: n=10 median decode 189.7 tok/s
