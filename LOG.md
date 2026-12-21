@@ -283,3 +283,12 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   383/11,890 ms (baseline 7,033/16,844), ITL p50/p90 11.9/35.6 ms (baseline 10.6/23.5), output tokens +10%.
 - Stopped per safeguard 2 (implausible result). The c=32 run had started at 06:38 and was stopped by hand within ~1 min
   (before measurement): folder renamed 20261221-0638-sglang-swa0.1-workloadA-c32-ABORTED. Nothing retried or changed.
+
+## Iteration 1b: SGLang --swa-full-tokens-ratio 0.2 (user approved; supersedes 0.1)
+
+### 2026-12-21 06:50: Change: SGLang --swa-full-tokens-ratio 0.2 (one change from the SGLang baseline)
+- Reason: the SWA pool must hold a full prefill batch (max_prefill_tokens 16,384) plus one window per running request
+  plus radix-cached tails; 0.1 (22,369 tokens) left almost no margin and the c=8 run stalled. 0.2 gives ~41K SWA tokens
+  (~2x that worst case) and ~205K full-attention tokens.
+- Runs: `run_baseline.sh sglang <c> swa0.2 --swa-full-tokens-ratio 0.2`. c=32 only if c=8 is stable (no GPU-idle stretch
+  while requests are outstanding, no TTFT > 60 s). If it stalls: stop, no other ratio.
