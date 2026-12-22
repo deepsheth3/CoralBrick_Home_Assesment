@@ -1230,3 +1230,17 @@ user's decision.
 - Not testable without a server: triton_attn building the third lm5 element from real layers and metadata; CUDA-graph capture
   and replay of the v2 decode launch; the real segment buffers and seq_threshold_3D; scheduler-formed mixed / chunked-prefill
   batches with prefix-cache hits; the one-time log lines; end-to-end speed and accuracy.
+
+### 2026-12-22 06:10 UTC: User decision: server runs use v2 with bf16 levels (OMNI_KV_LM5_V2=1 OMNI_KV_LM5_V2_LEVELS=bf16)
+- Box 3 needs the run inputs too: Workload A sessions uploaded from the Mac copy (box-1 data; verified against
+  configs/workload_a_sessions.sha256 before use); recall prompts v2 rebuilt with longctx_recall.py build and checked against
+  configs/recall_prompts.sha256 (7dcc0d0e...); bench venv synced to env_freeze_20261221/pip_freeze_bench.txt; evalplus 0.3.1 venv.
+- Step 5 prediction (3-prompt probe, v2 bf16, box 3; box-2 measured BLOCK_M-128 row: TTFT 10.45* / 12.41 / 37.72 s, decode
+  89 / 62 / 43 tok/s): server log shows 36 "OMNI_KV_LM5_V2 read path first run" lines, no fallback line, KV 766,887; decode
+  ~1.6-2x box 2 (about 140-170 / 100-120 / 70-85 tok/s; the read is 2.3x faster at 16 x 40K but attention is not all of a
+  decode step); TTFT at 52K / 92K ~0.5-0.6x box 2 (prefill read 78 vs 167 ms per 8K chunk at 64K). Different box: the same
+  measured kernel reads 0.897 ms here vs 1.091 ms on box 2, so part of any gain is the box.
+- Step 6 gate: decode at the 92K prompt < 70 tok/s -> stop and report.
+- 06:10:02 UTC: box 3 dropped the connection during the Workload A upload ("Connection closed by remote host"); SSH refused
+  06:10-06:14 UTC (8 tries). Cause not visible from here. Nothing was running on the GPU (no server started; steps 5-7 not
+  begun). Everything measured on box 3 is already on the Mac (results/lm5_v2/gpu_v2.log, gpu_v2_s2.log, v2_entry.log).
