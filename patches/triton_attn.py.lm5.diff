@@ -1,0 +1,58 @@
+--- /workspace/takehome/patches/triton_attn.py.orig	2026-12-22 02:14:17.140492983 +0000
++++ /workspace/lm5/triton_attn.py	2026-12-22 02:21:17.540183836 +0000
+@@ -2,6 +2,7 @@
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ """High-Performance Triton-only Attention layer."""
+ 
++import os
+ from dataclasses import dataclass, replace
+ from typing import ClassVar
+ 
+@@ -314,6 +315,8 @@
+         hs_k, hs_v = spec.head_size, spec.head_size_v
+         if mode == KVQuantMode.INT4_PER_TOKEN_HEAD:
+             hs_k, hs_v = hs_k // 2, hs_v // 2
++            if os.environ.get("OMNI_KV_LM5"):  # 5-bit codes: 64 values -> 40 B
++                hs_k, hs_v = hs_k * 5 // 4, hs_v * 5 // 4
+         scale_bytes = get_dtype_size(torch.float32)
+         content = (hs_k + hs_v) * get_dtype_size(spec.dtype) + 2 * scale_bytes
+         return replace(spec, state_content_bytes=content)
+@@ -410,6 +413,22 @@
+     # Per-token-head quant: scale views carved from inline head padding.
+     _k_scale_cache: torch.Tensor | None = None
+     _v_scale_cache: torch.Tensor | None = None
++    _lm5_tables: tuple | None = None
++
++    def _lm5(self, layer: torch.nn.Module, device: torch.device) -> tuple | None:
++        """OMNI_KV_LM5: this layer's (levels, thresholds), loaded once."""
++        if self._kv_quant_mode != KVQuantMode.INT4_PER_TOKEN_HEAD or not (
++            os.environ.get("OMNI_KV_LM5")
++        ):
++            return None
++        if self._lm5_tables is None:
++            from vllm.model_executor.models.utils import extract_layer_index
++            from vllm.v1.attention.ops.int4_per_token_head import lm5_layer_tables
++
++            self._lm5_tables = lm5_layer_tables(
++                extract_layer_index(layer.layer_name), device
++            )
++        return self._lm5_tables
+ 
+     def _ensure_scale_caches(self, kv_cache: torch.Tensor) -> None:
+         """Extract per-head scale views from the padded content dimension.
+@@ -743,6 +762,7 @@
+             kv_quant_mode=self._kv_quant_mode,
+             k_scale_cache=k_scale_cache,
+             v_scale_cache=v_scale_cache,
++            lm5=self._lm5(layer, kv_cache.device),
+             chunk_lookback=self.chunk_lookback,
+             use_td=self.use_td,
+             mm_prefix_clamp_sliding_window=getattr(
+@@ -841,6 +861,7 @@
+                 v_scale_cache,
+                 slot_mapping,
+                 kv_quant_mode=self._kv_quant_mode,
++                lm5=self._lm5(layer, kv_cache.device),
+             )
+             return
+         # For decoder and cross-attention, use KV cache as before.

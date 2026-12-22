@@ -1,0 +1,4 @@
+layer 1 3D decode: A lm5 vs fp32 ref max 0.0447 mean 0.02262 | B lm5 vs tf32-emulated ref max 0.0077 mean 0.00373 | B32 rotated fp32 ref vs A max 0.0409 mean 0.02234 | C stock vs fp32 ref max 0.0396 mean 0.02135
+layer 1 2D prefill: A lm5 vs fp32 ref max 0.0576 mean 0.01832 | B lm5 vs tf32-emulated ref max 0.0047 mean 0.00344 | B32 rotated fp32 ref vs A max 0.0582 mean 0.01825 | C stock vs fp32 ref max 0.0688 mean 0.01785
+layer 0 3D decode: A lm5 vs fp32 ref max 0.0491 mean 0.01468 | B lm5 vs tf32-emulated ref max 0.0074 mean 0.00322 | B32 rotated fp32 ref vs A max 0.0528 mean 0.01447 | C stock vs fp32 ref max 0.0334 mean 0.01407
+layer 0 2D prefill: A lm5 vs fp32 ref max 0.0724 mean 0.01177 | B lm5 vs tf32-emulated ref max 0.0091 mean 0.00303 | B32 rotated fp32 ref vs A max 0.0724 mean 0.01155 | C stock vs fp32 ref max 0.0651 mean 0.01226

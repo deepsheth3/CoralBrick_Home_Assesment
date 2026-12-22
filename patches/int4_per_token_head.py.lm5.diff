@@ -1,0 +1,400 @@
+--- /workspace/takehome/patches/int4_per_token_head.py.orig	2026-12-22 02:14:17.118493097 +0000
++++ /workspace/lm5/int4_per_token_head.py	2026-12-22 02:21:16.664188829 +0000
+@@ -12,6 +12,7 @@
+ 
+ from __future__ import annotations
+ 
++import os
+ from typing import Any
+ 
+ import torch
+@@ -60,6 +61,64 @@
+ 
+ 
+ # ----------------------------------------------------------------------
++# OMNI_KV_LM5=<codebook file>: 5-bit per-(layer, K/V, head) Lloyd-Max codes
++# with a per-(token, head) RMS scale in the fp32 scale slot.  64 codes take
++# 40 bytes: code e is bits [5e, 5e+5) of the little-endian byte string.
++# Unset = stock INT4.
++# ----------------------------------------------------------------------
++LM5_PATH = os.environ.get("OMNI_KV_LM5") or None
++_LM5_CB: torch.Tensor | None = None
++
++
++def lm5_layer_tables(layer_idx: int, device: torch.device) -> tuple:
++    """(levels, thresholds) for one layer, each [2 (K/V), num_kv_heads, 32].
++    thresholds = the 31 midpoints between sorted levels, then +inf."""
++    global _LM5_CB
++    if _LM5_CB is None:
++        _LM5_CB = torch.load(LM5_PATH, map_location="cpu")["cb"].float()
++    cb = _LM5_CB[layer_idx]
++    inf = torch.full_like(cb[..., :1], float("inf"))
++    thr = torch.cat([(cb[..., :-1] + cb[..., 1:]) / 2, inf], -1)
++    return cb.contiguous().to(device), thr.contiguous().to(device)
++
++
++@triton.jit
++def _lm5_quant_pack(
++    src,
++    thr_ptr,
++    HEAD_SIZE: tl.constexpr,
++    NBYTES: tl.constexpr,
++    BYTES_PADDED: tl.constexpr,
++):
++    """One (token, head) vector -> (40 packed bytes as uint8[BYTES_PADDED], rms)."""
++    x = tl.load(src + tl.arange(0, HEAD_SIZE)).to(tl.float32)
++    rms = tl.maximum(tl.sqrt_rn(tl.sum(x * x) / HEAD_SIZE), 1e-6)
++    thr = tl.load(thr_ptr + tl.arange(0, 32))
++    j = tl.arange(0, BYTES_PADDED)
++    e0 = (j * 8) // 5  # first element overlapping byte j; a byte spans <= 3
++    acc = tl.zeros([BYTES_PADDED], dtype=tl.int32)
++    for t in tl.static_range(3):
++        e = e0 + t
++        m = (e < HEAD_SIZE) & (j < NBYTES)
++        y = tl.div_rn(tl.load(src + e, mask=m, other=0.0).to(tl.float32), rms)
++        code = tl.sum((y[:, None] > thr[None, :]).to(tl.int32), axis=1)
++        acc = acc | (tl.where(m, code, 0) << (5 * t))
++    return ((acc >> (j * 8 - e0 * 5)) & 0xFF).to(tl.uint8), rms
++
++
++@triton.jit
++def _lm5_load_levels(cache_ptr, base, bitpos, stride, mask, cb_ptr, NBYTES):
++    """Gather 5-bit codes at bit positions `bitpos` and map them to levels."""
++    b = bitpos >> 3
++    lo = tl.load(cache_ptr + base + b * stride, mask=mask, other=0).to(tl.int32)
++    hi = tl.load(
++        cache_ptr + base + (b + 1) * stride, mask=mask & (b + 1 < NBYTES), other=0
++    ).to(tl.int32)
++    code = ((lo | (hi << 8)) >> (bitpos & 7)) & 31
++    return tl.load(cb_ptr + code, mask=mask, other=0.0)
++
++
++# ----------------------------------------------------------------------
+ # Write path: RHT + pack + per-(token, head) scale
+ # ----------------------------------------------------------------------
+ 
+@@ -314,6 +373,136 @@
+     )
+ 
+ 
++@triton.jit
++def _reshape_cache_lm5_kernel(
++    key_ptr,
++    value_ptr,
++    key_cache_ptr,
++    value_cache_ptr,
++    k_scale_cache_ptr,
++    v_scale_cache_ptr,
++    slot_mapping_ptr,
++    thr_ptr,  # [2, num_kv_heads, 32]
++    stride_key_tok: tl.int64,
++    stride_key_head: tl.int64,
++    stride_val_tok: tl.int64,
++    stride_val_head: tl.int64,
++    stride_kc_blk: tl.int64,
++    stride_kc_slot: tl.int64,
++    stride_kc_head: tl.int64,
++    stride_vc_blk: tl.int64,
++    stride_vc_slot: tl.int64,
++    stride_vc_head: tl.int64,
++    stride_ks_blk: tl.int64,
++    stride_ks_slot: tl.int64,
++    stride_ks_head: tl.int64,
++    stride_vs_blk: tl.int64,
++    stride_vs_slot: tl.int64,
++    stride_vs_head: tl.int64,
++    num_kv_heads: tl.constexpr,
++    block_size: tl.constexpr,
++    HEAD_SIZE: tl.constexpr,
++    NBYTES: tl.constexpr,
++    BYTES_PADDED: tl.constexpr,
++):
++    """OMNI_KV_LM5 write: rms scale + 5-bit Lloyd-Max codes, packed."""
++    tok = tl.program_id(0)
++    head = tl.program_id(1)
++    slot = tl.load(slot_mapping_ptr + tok).to(tl.int64)
++    if slot < 0:
++        return
++    blk = slot // block_size
++    slot_in_blk = slot % block_size
++    j = tl.arange(0, BYTES_PADDED)
++
++    kb, ks = _lm5_quant_pack(
++        key_ptr + tok * stride_key_tok + head * stride_key_head,
++        thr_ptr + head * 32,
++        HEAD_SIZE,
++        NBYTES,
++        BYTES_PADDED,
++    )
++    tl.store(
++        k_scale_cache_ptr
++        + blk * stride_ks_blk
++        + slot_in_blk * stride_ks_slot
++        + head * stride_ks_head,
++        ks,
++    )
++    tl.store(
++        key_cache_ptr
++        + blk * stride_kc_blk
++        + slot_in_blk * stride_kc_slot
++        + head * stride_kc_head
++        + j,
++        kb,
++        mask=j < NBYTES,
++    )
++
++    vb, vs = _lm5_quant_pack(
++        value_ptr + tok * stride_val_tok + head * stride_val_head,
++        thr_ptr + (num_kv_heads + head) * 32,
++        HEAD_SIZE,
++        NBYTES,
++        BYTES_PADDED,
++    )
++    tl.store(
++        v_scale_cache_ptr
++        + blk * stride_vs_blk
++        + slot_in_blk * stride_vs_slot
++        + head * stride_vs_head,
++        vs,
++    )
++    tl.store(
++        value_cache_ptr
++        + blk * stride_vc_blk
++        + slot_in_blk * stride_vc_slot
++        + head * stride_vc_head
++        + j,
++        vb,
++        mask=j < NBYTES,
++    )
++
++
++def _run_lm5_reshape_kernel(
++    key, value, key_cache, value_cache, k_scale_cache, v_scale_cache, slot_mapping, thr
++) -> None:
++    num_tokens, num_kv_heads, head_size = key.shape
++    assert value.shape[2] == head_size and head_size % 8 == 0
++    _reshape_cache_lm5_kernel[(num_tokens, num_kv_heads)](
++        key,
++        value,
++        key_cache,
++        value_cache,
++        k_scale_cache,
++        v_scale_cache,
++        slot_mapping,
++        thr,
++        key.stride(0),
++        key.stride(1),
++        value.stride(0),
++        value.stride(1),
++        key_cache.stride(0),
++        key_cache.stride(1),
++        key_cache.stride(2),
++        value_cache.stride(0),
++        value_cache.stride(1),
++        value_cache.stride(2),
++        k_scale_cache.stride(0),
++        k_scale_cache.stride(1),
++        k_scale_cache.stride(2),
++        v_scale_cache.stride(0),
++        v_scale_cache.stride(1),
++        v_scale_cache.stride(2),
++        num_kv_heads=num_kv_heads,
++        block_size=key_cache.shape[1],
++        HEAD_SIZE=head_size,
++        NBYTES=head_size * 5 // 8,
++        BYTES_PADDED=triton.next_power_of_2(head_size * 5 // 8),
++        num_warps=1,
++    )
++
++
+ # ----------------------------------------------------------------------
+ # Read path: split-dot attention over the packed cache
+ # ----------------------------------------------------------------------
+@@ -391,6 +580,10 @@
+     v_cache_delta: tl.int64,
+     K_ALIGN: tl.constexpr,
+     V_ALIGN: tl.constexpr,
++    k_cb_ptr,  # OMNI_KV_LM5 levels [num_kv_heads, 32] (placeholder otherwise)
++    v_cb_ptr,
++    LM5: tl.constexpr,
++    LM5_NBYTES: tl.constexpr,
+     FP8_MIN: tl.constexpr = float8_info.min,
+     FP8_MAX: tl.constexpr = float8_info.max,
+ ):
+@@ -519,36 +712,63 @@
+         ).to(tl.int64)
+ 
+         slot_in_blk = seq_offset % BLOCK_SIZE
+-        k_off = (
+-            physical_block_idx[None, :] * stride_k_cache_0
+-            + kv_head_idx * stride_k_cache_2
+-            + packed_offs[:, None] * stride_k_cache_3
+-            + slot_in_blk[None, :] * stride_k_cache_1
+-        )
+-        K_packed = tl.load(
+-            key_cache_ptr + k_off,
+-            mask=packed_dim_mask[:, None] & tile_mask[None, :],
+-            other=0,
+-        )
+-        v_off = (
+-            physical_block_idx[:, None] * stride_v_cache_0
+-            + kv_head_idx * stride_v_cache_2
+-            + packed_offs[None, :] * stride_v_cache_3
+-            + slot_in_blk[:, None] * stride_v_cache_1
+-        )
+-        V_packed = tl.load(
+-            value_cache_ptr + v_off,
+-            mask=packed_dim_mask[None, :] & tile_mask[:, None],
+-            other=0,
+-        )
+-        # Dequantize KV.  INT4 unpacks nibbles as plain uint [0..15];
+-        # the zero-point is applied on the score side.
+-        K_s0_u, K_s1_u = unpack_int4_nibbles(K_packed)
+-        K_s0 = K_s0_u.to(tl.float32)
+-        K_s1 = K_s1_u.to(tl.float32)
+-        V_s0_u, V_s1_u = unpack_int4_nibbles(V_packed)
+-        V_s0 = V_s0_u.to(tl.float32)
+-        V_s1 = V_s1_u.to(tl.float32)
++        if LM5:
++            # 5-bit codes -> per-head Lloyd-Max levels (normalized units);
++            # stream s0 holds element 2p (bit 10p), s1 element 2p+1.
++            k_base = (
++                physical_block_idx[None, :] * stride_k_cache_0
++                + kv_head_idx * stride_k_cache_2
++                + slot_in_blk[None, :] * stride_k_cache_1
++            )
++            k_mask = packed_dim_mask[:, None] & tile_mask[None, :]
++            k_cb = k_cb_ptr + kv_head_idx * 32
++            bits0 = packed_offs * 10
++            K_s0 = _lm5_load_levels(key_cache_ptr, k_base, bits0[:, None],
++                                    stride_k_cache_3, k_mask, k_cb, LM5_NBYTES)
++            K_s1 = _lm5_load_levels(key_cache_ptr, k_base, bits0[:, None] + 5,
++                                    stride_k_cache_3, k_mask, k_cb, LM5_NBYTES)
++            v_base = (
++                physical_block_idx[:, None] * stride_v_cache_0
++                + kv_head_idx * stride_v_cache_2
++                + slot_in_blk[:, None] * stride_v_cache_1
++            )
++            v_mask = packed_dim_mask[None, :] & tile_mask[:, None]
++            v_cb = v_cb_ptr + kv_head_idx * 32
++            V_s0 = _lm5_load_levels(value_cache_ptr, v_base, bits0[None, :],
++                                    stride_v_cache_3, v_mask, v_cb, LM5_NBYTES)
++            V_s1 = _lm5_load_levels(value_cache_ptr, v_base, bits0[None, :] + 5,
++                                    stride_v_cache_3, v_mask, v_cb, LM5_NBYTES)
++        else:
++            k_off = (
++                physical_block_idx[None, :] * stride_k_cache_0
++                + kv_head_idx * stride_k_cache_2
++                + packed_offs[:, None] * stride_k_cache_3
++                + slot_in_blk[None, :] * stride_k_cache_1
++            )
++            K_packed = tl.load(
++                key_cache_ptr + k_off,
++                mask=packed_dim_mask[:, None] & tile_mask[None, :],
++                other=0,
++            )
++            v_off = (
++                physical_block_idx[:, None] * stride_v_cache_0
++                + kv_head_idx * stride_v_cache_2
++                + packed_offs[None, :] * stride_v_cache_3
++                + slot_in_blk[:, None] * stride_v_cache_1
++            )
++            V_packed = tl.load(
++                value_cache_ptr + v_off,
++                mask=packed_dim_mask[None, :] & tile_mask[:, None],
++                other=0,
++            )
++            # Dequantize KV.  INT4 unpacks nibbles as plain uint [0..15];
++            # the zero-point is applied on the score side.
++            K_s0_u, K_s1_u = unpack_int4_nibbles(K_packed)
++            K_s0 = K_s0_u.to(tl.float32)
++            K_s1 = K_s1_u.to(tl.float32)
++            V_s0_u, V_s1_u = unpack_int4_nibbles(V_packed)
++            V_s0 = V_s0_u.to(tl.float32)
++            V_s1 = V_s1_u.to(tl.float32)
+ 
+         ks_idx = (
+             physical_block_idx * stride_ks_blk
+@@ -563,14 +783,21 @@
+         )
+         vs_raw = tl.load(v_scale_cache_ptr + vs_idx, mask=tile_mask, other=0)
+ 
+-        # INT4 steganographs the 4-bit zero-point in the low 4 bits of
+-        # the float32 scale's mantissa.
+-        ks_bits = ks_raw.to(tl.int32, bitcast=True)
+-        k_zp = (ks_bits & 0xF).to(tl.float32)
+-        k_token_head_scales = (ks_bits & -16).to(tl.float32, bitcast=True)
+-        vs_bits = vs_raw.to(tl.int32, bitcast=True)
+-        v_zp = (vs_bits & 0xF).to(tl.float32)
+-        v_token_head_scales = (vs_bits & -16).to(tl.float32, bitcast=True)
++        if LM5:
++            # Plain fp32 rms scale, no zero-point.
++            k_zp = tl.zeros_like(ks_raw)
++            k_token_head_scales = ks_raw
++            v_zp = tl.zeros_like(vs_raw)
++            v_token_head_scales = vs_raw
++        else:
++            # INT4 steganographs the 4-bit zero-point in the low 4 bits of
++            # the float32 scale's mantissa.
++            ks_bits = ks_raw.to(tl.int32, bitcast=True)
++            k_zp = (ks_bits & 0xF).to(tl.float32)
++            k_token_head_scales = (ks_bits & -16).to(tl.float32, bitcast=True)
++            vs_bits = vs_raw.to(tl.int32, bitcast=True)
++            v_zp = (vs_bits & 0xF).to(tl.float32)
++            v_token_head_scales = (vs_bits & -16).to(tl.float32, bitcast=True)
+ 
+         query_abs_pos = context_len + query_pos[:, None]
+         seq_mask = compute_kv_seq_mask(
+@@ -712,6 +939,7 @@
+     softmax_segm_max,
+     softmax_segm_expsum,
+     packing_factor: int,
++    lm5=None,
+ ):
+     """Launch `_attn_packed` for one of the sub-byte modes.
+ 
+@@ -847,6 +1075,10 @@
+         v_cache_delta=v_cache_delta,
+         K_ALIGN=k_align,
+         V_ALIGN=v_align,
++        k_cb_ptr=lm5[0][0] if lm5 is not None else k_scale_cache,
++        v_cb_ptr=lm5[0][1] if lm5 is not None else v_scale_cache,
++        LM5=lm5 is not None,
++        LM5_NBYTES=head_size * 5 // 8,
+     )
+ 
+     if use_3d:
+@@ -886,10 +1118,17 @@
+     *,
+     k_scale_cache: torch.Tensor,
+     v_scale_cache: torch.Tensor,
++    lm5=None,
+ ) -> None:
+     """Pre-rotate (RHT), pack to INT4 and write into the paged cache."""
+     key = single_rht(key.float()).to(key.dtype)
+     value = single_rht(value.float()).to(value.dtype)
++    if lm5 is not None:
++        _run_lm5_reshape_kernel(
++            key, value, key_cache, value_cache, k_scale_cache, v_scale_cache,
++            slot_mapping, lm5[1],
++        )
++        return
+     _run_reshape_kernel(
+         _reshape_cache_int4_kernel,
+         key=key,
+@@ -930,6 +1169,7 @@
+     softmax_segm_output: torch.Tensor | None = None,
+     softmax_segm_max: torch.Tensor | None = None,
+     softmax_segm_expsum: torch.Tensor | None = None,
++    lm5=None,
+ ) -> None:
+     """Paged attention over the INT4 packed cache, writing into *out*.
+ 
+@@ -969,6 +1209,7 @@
+         softmax_segm_max=softmax_segm_max,
+         softmax_segm_expsum=softmax_segm_expsum,
+         packing_factor=_INT4_PACKING_FACTOR,
++        lm5=lm5,
+     )
+ 
+     out_f = single_rht(out.float(), inverse=True) / rht_norm

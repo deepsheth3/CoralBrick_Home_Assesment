@@ -1,0 +1,18 @@
+--- /workspace/takehome/patches/triton_reshape_and_cache_flash.py.orig	2026-12-22 02:14:17.160492878 +0000
++++ /workspace/lm5/triton_reshape_and_cache_flash.py	2026-12-22 02:21:18.404178911 +0000
+@@ -292,6 +292,7 @@
+     v_scale_cache: torch.Tensor,  # [num_blocks, block_size, num_kv_heads] float32
+     slot_mapping: torch.Tensor,  # [num_tokens]
+     kv_quant_mode: KVQuantMode,
++    lm5=None,  # OMNI_KV_LM5 per-layer tables, INT4 path only
+ ):
+     """Quantize key/value per (token, head) and write to paged cache.
+ 
+@@ -316,6 +317,7 @@
+             slot_mapping,
+             k_scale_cache=k_scale_cache,
+             v_scale_cache=v_scale_cache,
++            lm5=lm5,
+         )
+         return
+ 

@@ -1,0 +1,18 @@
+--- /workspace/takehome/patches/triton_unified_attention.py.orig	2026-12-22 02:14:17.181492768 +0000
++++ /workspace/lm5/triton_unified_attention.py	2026-12-22 02:21:19.278173929 +0000
+@@ -1039,6 +1039,7 @@
+     # WINDOW_SEGMENTS). Takes effect only for plain causal sliding windows;
+     # False forces the whole-sequence split (for testing and A/B runs).
+     window_aware_segments: bool = True,
++    lm5=None,  # OMNI_KV_LM5 per-layer tables, INT4 path only
+ ):
+     # Resolve causal: bool or per-seq tensor.
+     use_per_seq_causal = isinstance(causal, torch.Tensor)
+@@ -1083,6 +1084,7 @@
+             softmax_segm_output=softmax_segm_output,
+             softmax_segm_max=softmax_segm_max,
+             softmax_segm_expsum=softmax_segm_expsum,
++            lm5=lm5,
+         )
+         return
+ 

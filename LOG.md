@@ -727,3 +727,85 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - (b) lm5 without the scale (cfg_lm5.json, 5.00 bits; offline score 0.0500 vs 0.0461 with the scale). Hypothesis: also PASS, recall
   within 2 of run G: the scale contributes little at 5 bits.
 - (c) lm6 with the scale (cfg_lm6_scale.json, 6.25 bits; offline score 0.0251). Hypothesis: PASS with recall >= run G's 31/40.
+
+### 2026-12-22 02:20 UTC: PLAN (before any code change): packed 5-bit Lloyd-Max KV cache by extending int4_per_token_head
+Goal: real packed storage for run G's codec (per-layer 32-level Lloyd-Max codebooks + per-vector RMS scale, no QJL), same
+format on all 36 layers, behind env switch OMNI_KV_LM5=<codebook file> (unset = stock int4_per_token_head, byte-identical code path).
+What I read (vLLM 0.35.0 site-packages): every place that names INT4_PER_TOKEN_HEAD / int4_per_token_head. All of it is Python/Triton:
+- entry size: v1/attention/backends/triton_attn.py TritonAttentionBackend.customize_spec -> state_content_bytes =
+  (hs/2 + hs/2) + 2 x 4 B fp32 scale = 72 B per (token, kv head). The allocator/scheduler size pages from that generically
+  (kv_cache_interface.AttentionSpec.state_content_size_bytes). Scale views: TritonAttentionImpl._ensure_scale_caches carves an fp32
+  view at byte offset (content/2 - 4) of each K and V half (needs 4-byte alignment).
+- quantize-on-write: triton_attn.do_kv_cache_update -> triton_reshape_and_cache_flash_per_token_head_quant -> int4_per_token_head.
+  reshape_and_cache_int4: single_rht (fp32, cast back to bf16) then Triton _reshape_cache_int4_kernel.
+- dequantize-in-attention: triton_attn.forward -> triton_unified_attention.unified_attention -> unified_attention_int4: rotate q,
+  softmax_scale / 8, Triton _attn_packed (split-dot: even/odd streams, scale applied on the score side and to P), inverse RHT / 8.
+  The same kernel serves prefill (2D) and decode (3D segments + reduce_segments).
+- No compiled C++/CUDA in this path (hadacore is only an optional fast Hadamard; the RHT itself is kept as is).
+Files and functions to change (originals + sha256 + diffs to patches/):
+1. v1/attention/ops/int4_per_token_head.py: + loader for the codebook file (per layer: levels [2,8,32] and thresholds = midpoints);
+   + Triton _reshape_cache_lm5_kernel (rms = sqrt(mean(y^2)), code = #thresholds < y/rms, 5-bit pack); reshape_and_cache_int4 and
+   unified_attention_int4 take an optional lm5 argument; _attn_packed gets constexpr LM5 + codebook pointers: replaces the nibble
+   unpack with a 5-bit unpack + codebook gather, zero-point = 0, scale read as plain fp32. Rest of the kernel unchanged.
+2. v1/attention/backends/triton_attn.py: customize_spec uses 40 B (64 x 5 bit) per K and per V instead of 32 B when the switch is
+   set; the impl resolves its layer index from layer.layer_name once and passes that layer's codebooks to write and read.
+3. triton_reshape_and_cache_flash.py, triton_unified_attention.py: pass-through keyword (default None) to the INT4 entry points.
+New byte layout per (token, kv head) = 88 B (was 72): [K codes 40 B | K rms fp32 4 B | V codes 40 B | V rms fp32 4 B].
+Element e's 5-bit code is bits [5e, 5e+5) of the 40-byte little-endian bit string. Dequant: y_rot = level[layer, K/V, head, code] x rms.
+Real bits/element: (40 + 4) x 8 / 64 = 5.5 (run G was billed 5.25 with an fp16 scale). I reuse the fp32 scale slot: an fp16
+scale (84 B) breaks the 4-byte alignment the scale views need, for +4.8% capacity. Expected KV: 934,037 x 72/88 = ~764K tokens
+(2.98x BF16's 256,348), assuming the int4 run's memory budget.
+Codebooks: refit on capture.pt with vLLM's own RHT (y = bf16(single_rht(x)), as the write path), divided by the per-vector rms,
+Lloyd-Max 32 levels per (layer, K/V, head) = [36,2,8,32], same init/stop rule as lloyd_batched (nearest centroid via midpoints).
+Risks: (1) decode speed: 4 byte gathers + 1 codebook gather per K and V tile instead of 1 load; may be slower than int4.
+(2) CUDA graphs: codebook tensors must exist before capture (they load on the first call, during the profile run).
+(3) ties at thresholds: Triton vs torch rounding can move a value by one level; the unit test counts these. (4) layer-name
+parsing (model.layers.N.self_attn.attn). (5) stock path must stay unchanged when the switch is unset: checked by diff review and
+a stock-mode start. (6) codebook fit on 4096 tokens of calibration text; same data as run G.
+Milestones: M1 pack/unpack + attention vs PyTorch reference (Triton interpreter on CPU while the GPU is busy, then on GPU);
+M2 server start (layers, backend, KV capacity); M3 HumanEval+ and recall v2 vs run G; M4 decode by bucket, then Workload A c=16.
+
+### 2026-12-22 01:58-02:22 UTC: Results of the three simulated runs (scripts/omni/run_GHI.sh; HumanEval+ and recall v2 each)
+| run | bits/elem | HumanEval+ base / plus | recall v2 | by bucket 20-32K / 32-64K / 64-120K | verdict (thresholds) |
+|---|---|---|---|---|---|
+| G (01:03, earlier) | 5.25 | 147 / 141 | 31/40 | 14/16, 11/14, 6/10 | PASS |
+| (a) G repeat, results/20261222-0158-vllm-kvladder-omni-lm5-scale-r2 | 5.25 | 145 / 135 | 31/40 | 14/16, 11/14, 6/10 | PARTIAL (145 < 146) |
+| (b) lm5 no scale, results/20261222-0206-vllm-kvladder-omni-lm5 | 5.00 | 146 / 138 | 33/40 | 15/16, 12/14, 6/10 | PASS |
+| (c) lm6 + scale, results/20261222-0214-vllm-kvladder-omni-lm6-scale | 6.25 | 151 / 138 | 33/40 | 13/16, 13/14, 7/10 | PASS |
+- (a) Recall: hypothesis confirmed: 31/40, the same 40 answer strings as run G (40/40 identical text). HumanEval+: 145/135 vs
+  147/141; base within +/-2 as predicted, plus fell 6. G's HumanEval PASS is marginal: G and its repeat straddle the 146 line.
+- (b) Hypothesis confirmed (PASS, recall within 2 of G): 33/40; vs G lost 3, gained 5. The scale's offline gain (0.0500 -> 0.0461)
+  does not show up here: with one run each, lm5 with and without the scale are within noise on both tests.
+- (c) Hypothesis confirmed (PASS, recall >= 31): 33/40, HumanEval+ base 151 (BF16 150 / 148). vs G lost 4, gained 6.
+- Startup logs: all three 36 layers FLASH_ATTN (simulation on the BF16 cache), KV 250,894-254,530 tokens (BF16 cache, as expected).
+- 02:22 UTC: original flash_attn.py restored, sha256 2bddc72b... verified OK (run_GHI.sh). GPU free (0 MiB) afterwards.
+
+### 2026-12-22 02:20-02:50 UTC: Packed LM5 KV, milestone 1: code + codebooks + pack/unpack and attention test
+- Originals saved before any change: patches/{int4_per_token_head,triton_attn,triton_reshape_and_cache_flash,
+  triton_unified_attention}.py.orig + .sha256 (3d42a06f..., 8f80fcc3..., c04f325a..., 804f6414...). Patched copies are developed in
+  /workspace/lm5 (NOT installed yet; installed vLLM untouched). Diffs: patches/*.lm5.diff.
+- Changes (as planned): int4_per_token_head.py +265/-38 (38 = the stock unpack block re-indented under `else:` + its
+  zero-point lines); triton_attn.py +19 (customize_spec 40 B per K/V when OMNI_KV_LM5 is set; per-layer table lookup from
+  layer.layer_name; pass lm5= to write and read); triton_reshape_and_cache_flash.py +2, triton_unified_attention.py +2 (pass-through).
+- Codebooks: scripts/lm5/fit_lm5_rht.py on capture.pt (CPU; vLLM single_rht via the PyTorch butterfly because the CUDA-only
+  hadacore op cannot take CPU tensors; same H x D x; then bf16 like the write path; / rms). Output
+  results/omni_sweep/codebooks_lm5_rht.pt, cb [36,2,8,32]. Normalized-domain rel MSE per layer K 0.0018-0.0023, V 0.0023-0.0024
+  (results/lm5/fit.log).
+- Test scripts/lm5/test_lm5.py on GPU (real Triton compile, live hadacore RHT), real K/V/Q of layers 0, 1, 21, 35, three sequences
+  (300, 77, 513 tokens) in shuffled 16-token blocks, both physical cache layouts (HND, NHD), one slot = -1 (must not be written),
+  backend's own scale/K/V views (TritonAttentionImpl._ensure_scale_caches / _pth_key_value_caches). results/lm5/test_gpu.log:
+  - pack/unpack vs PyTorch reference (same codebooks, same RHT call): code mismatches 0; scale max rel diff 1.4e-7;
+    dequantized max rel diff 2.3e-7 (fp32 rounding). Slot -1 not written. PASS (well inside BF16 rounding, 2^-8).
+  - stock INT4 through the patched file vs the original file: 0 bytes differ in the cache, 0 output elements differ. PASS.
+  - attention vs PyTorch over the reference-dequantized K/V in the original space: max abs err / max|out| 0.064 (3D decode),
+    0.168 (2D). Too large for BF16 rounding, so diagnosed (scripts/lm5/diag_lm5.py, results/lm5/diag.log), layers 1 and 0:
+    | path | LM5 vs exact fp32 ref | LM5 vs ref with the kernel's own rounding (bf16 rotated q, tf32 dots) | exact refs: rotated-q (bf16) vs original | STOCK int4 vs exact fp32 ref |
+    | layer 1 3D | 0.045 (mean 0.023) | 0.0077 (mean 0.0037) | 0.041 | 0.040 (mean 0.021) |
+    | layer 1 2D | 0.058 | 0.0047 (mean 0.0034) | 0.058 | 0.069 |
+    | layer 0 3D | 0.049 | 0.0074 (mean 0.0032) | 0.053 | 0.033 |
+    | layer 0 2D | 0.072 | 0.0091 (mean 0.0030) | 0.072 | 0.065 |
+    The gap to an exact reference is in vLLM's int4 design (q rotated then cast to bf16, fp32 dots run as tf32): two exact
+    references that differ only in that bf16 rounding of q are 4-7% apart, and stock int4 shows the same 3-7%. Against a
+    reference with the same rounding the LM5 kernel agrees to max 0.5-0.9%, mean 0.3% (a few bf16 ulps of the output).
+- Verdict M1: pack/unpack CONFIRMED (exact). Attention read path: matches its own math to bf16-level error; not exact vs an
+  fp32 reference, for the same reason stock int4 is not (diagnostic; not something this change introduced).
