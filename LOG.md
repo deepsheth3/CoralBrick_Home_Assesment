@@ -641,3 +641,21 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Config: results/omni_sweep/cfg_omni_best.json (OMNI_KV_MODE=omni). Bits 5.333/elem -> computed capacity 16/5.333 = 3.0x BF16.
 - Hypothesis: omni_best PASSES (HumanEval+ base >= 146 and recall v2 >= 28/40). FAIL = base <= 140 or recall <= 22/40;
   otherwise PARTIAL.
+
+### 2026-12-22 00:45-00:55 UTC: Run B: omni_best (results/20261222-0045-vllm-kvladder-omni-best/) - FAIL
+- Config: per-layer codebooks (layer, K/V, head), 4-bit Lloyd-Max, no QJL, no outlier exemption, protect [16, 19, 21, 35];
+  5.333 bits/elem -> computed capacity 3.0x BF16. Startup 126 s; CUDA graphs captured with the codec ops (42 s, 1.26 GiB).
+- HumanEval+ 147 / 134 (BF16 150, 148 / 140, 136). Recall v2 20/40 (BF16 32/40; lost 16, gained 4); by bucket 11/16, 7/14,
+  2/10 (BF16 14/16, 12/14, 6/10); by depth 0.1 3/13, 0.5 3/9, 0.9 14/18 (BF16 9/13, 8/9, 15/18). Long-context vs today's
+  stock (bf16-stock-now) 1/40 (0/16, 1/14, 0/10), median first divergence 1; vs BF16 run 1 1/40. Harmony warnings 7.
+  Decode tok/s not meaningful (simulation runs the codec in the write path; speed is not measured).
+- Verdict: FAIL (recall 20 <= 22). HumanEval base passes (147 >= 146). Same failure pattern as real int4: early/middle needles lost.
+
+### Run F hypothesis (logged before the run): REAL int4_per_token_head + skip the sweep's 4 worst layers
+- Config: stock vLLM file (original flash_attn.py restored, sha256 verified) with --kv-cache-dtype int4_per_token_head
+  --kv-cache-dtype-skip-layers 21 16 19 25 (the 4 worst layers under the sweep's int4_uniform per-layer ranking).
+- Hypothesis: protecting the layers the sweep ranks worst recovers most of the int4 accuracy loss at under 15% capacity cost.
+  Concretely: int4 lost 16 / 18 HumanEval+ base problems vs BF16 (132 vs 148 / 150) and 19 recall-v2 prompts (13 vs 32);
+  "most" = more than half recovered: HumanEval+ base >= 141 and recall v2 >= 23/40. Capacity cost < 15%: KV tokens
+  >= 0.85 x 934,037 = 793,931. Codec-study thresholds also reported: PASS = base >= 146 and recall >= 28; FAIL = base <= 140
+  or recall <= 22.
