@@ -1,0 +1,1 @@
+aiperf_exit=0 gpu_mem_after_MiB=0

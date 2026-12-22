@@ -581,3 +581,15 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Run A hypothesis/threshold (logged before the run): identity mode (hook active, K/V unchanged) reproduces stock BF16:
   long-context exact match vs BF16 run 1 near the floor (31/40). Calibration capture of q/k/v from the prefill of 4 prompts
   NOT in the test sets (configs/omni_calib_prompts.tsv), capture switched by a flag file, eager prefill only.
+
+### 2026-12-21 23:58-00:24 UTC: Run: FP8 KV + CPU KV offload c=16 (results/20261221-2358-vllm-fp8kv-cpuoffload-workloadA-c16/)
+- Flags: --kv-cache-dtype fp8 --kv-offloading-backend native --kv-offloading-size 56 (OffloadingConnector, CPUOffloadingSpec).
+- Result: 1,716 requests, 1 error. Goodput 0.995 req/s (1,231/1,716 = 72% good) vs Run C 0.785 (63%). TTFT p50/p90/p99
+  324/2,406/5,429 ms (Run C 303/2,647/7,693). ITL p50/p90/p99 17.2/42.0/110.5 ms (Run C 16.7/46.5/103.1). Output 557 tok/s
+  (495). Prefix-cache hit: device 78.9% + host (CPU-restored) 18.5% = 97.4% total (Run C 73.6%). Peak GPU KV 98%.
+  Preemptions 0. Offload traffic: GPU->CPU 26.1 GB, CPU->GPU 161.9 GB (transfer time 1.5 s / 7.2 s).
+- Stability: 4 GPU-idle stretches (27, 25, 26, 25 s, at 00:08-00:11 UTC) with 16 requests outstanding; max TTFT 31 s; none
+  > 60 s; mean GPU util 63%. Flagged as a stall by the stability rule (GPU idle >= 20 s with requests outstanding); cause not
+  investigated. Nothing queued uses this config.
+- Verdict (a) prefix-cache hit > 90%: confirmed (97.4% incl. host). (b) TTFT p90 <= 2 s and ITL p90 <= 25 ms: falsified
+  (2,406 ms, 42.0 ms). Goodput +27% vs Run C, but with idle stalls.

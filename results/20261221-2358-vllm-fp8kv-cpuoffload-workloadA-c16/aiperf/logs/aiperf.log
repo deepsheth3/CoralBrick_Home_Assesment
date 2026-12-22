@@ -3075,3 +3075,29 @@
 2026-12-22 00:14:46.949 - EventLoopMonitor - WARNING - Event loop for worker_a8f84741 is taking too long to run. Overhead: 49.47ms
 2026-12-22 00:14:47.049 - EventLoopMonitor - WARNING - Event loop for timing_manager is taking too long to run. Overhead: 49.96ms
 2026-12-22 00:14:47.050 - EventLoopMonitor - WARNING - Event loop for worker_a208ff3d is taking too long to run. Overhead: 49.07ms
+2026-12-22 00:19:34.198 - EventLoopMonitor - WARNING - Event loop for worker_cd0d3cd5 is taking too long to run. Overhead: 73.22ms
+2026-12-22 00:23:27.737 - PhaseRunner - INFO - Timeout of 1199.998969102s elapsed for event 'profiling phase sending'
+2026-12-22 00:23:27.737 - PhaseRunner - NOTICE - Phase profiling (profiling) sending complete | sent=1,716, completed=1,700, in_flight=16 | sessions: sent=38, completed=22 | timeout_triggered=True
+2026-12-22 00:23:27.737 - PhaseRunner - INFO - Waiting for event 'profiling phase credits returned' with timeout of 179.9998215349999s
+2026-12-22 00:23:27.739 - records_manager - INFO - Sent 1,716 requests. Waiting for all to complete...
+2026-12-22 00:23:37.887 - EventLoopMonitor - WARNING - Event loop for worker_348a23be is taking too long to run. Overhead: 41.57ms
+2026-12-22 00:24:05.167 - PhaseRunner - NOTICE - Phase profiling (profiling) complete | completed=1,716, cancelled=0, worker_errors=0 | sessions: completed=23, cancelled=0 | elapsed=1237.43s
+2026-12-22 00:24:05.168 - PhaseOrchestrator_d73efaa1 - NOTICE - All credits completed
+2026-12-22 00:24:05.170 - records_manager - INFO - Received CREDIT_PHASE_COMPLETE message, Phase complete: PhaseRecordsStats(phase=CreditPhase.PROFILING, phase_index=1, profiling_index=0, phase_name='profiling', phase_kind='profiling', start_ns=1797897807737335068, sent_end_ns=1797899007737327936, requests_end_ns=1797899045166700321, baseline_start_ns=1797897807737277409, baseline_end_ns=1797899045166773121, total_expected_requests=None, expected_duration_sec=None, expected_num_sessions=None, expected_grace_period_sec=None, final_requests_sent=None, final_requests_completed=1716, final_requests_cancelled=0, final_request_errors=0, final_sent_sessions=None, final_completed_sessions=None, final_cancelled_sessions=None, timeout_triggered=True, grace_period_timeout_triggered=False, was_cancelled=False, sessions_ended_on_truncation=0, turns_skipped_on_truncation=0, records_end_ns=None, success_records=1714, error_records=1)
+2026-12-22 00:24:05.171 - records_manager - NOTICE - All requests have completed, please wait for the results to be processed (currently 1,715 of 1,716 records processed)...
+2026-12-22 00:24:05.171 - records_manager - INFO - All credits complete, please wait for the results to be processed...
+2026-12-22 00:24:05.171 - system_controller - INFO - Received credits complete from 'timing_manager'
+2026-12-22 00:24:05.172 - system_controller - INFO - System state: profiling -> processing
+2026-12-22 00:24:05.181 - records_manager - INFO - Processed 1715 valid requests and 1 errors (1716 total).
+2026-12-22 00:24:05.182 - records_manager - INFO - Error accounting: worker_errors=0, response_processing_errors=1, total_errors=1.
+2026-12-22 00:24:05.182 - records_manager - INFO - Received all records, processing now...
+2026-12-22 00:24:05.188 - server_metrics_manager - INFO - Waiting 2.0s for server metrics flush period (profiling complete)...
+2026-12-22 00:24:07.167 - server_metrics_manager - INFO - Server Metrics: Profiling complete, capturing final metrics...
+2026-12-22 00:24:12.466 - records_manager - INFO - Processing records results...
+2026-12-22 00:24:12.481 - system_controller - INFO - Waiting for result domains: profile
+2026-12-22 00:24:13.262 - records_manager - INFO - _finalize_and_process_results completed
+2026-12-22 00:24:13.264 - system_controller - INFO - System state: processing -> stopping
+2026-12-22 00:24:13.265 - system_controller - INFO - All results received, initiating shutdown
+2026-12-22 00:24:13.266 - system_controller - INFO - System state: stopping -> shutdown
+2026-12-22 00:24:13.878 - ExporterManager - INFO - Exporting all records
+2026-12-22 00:24:14.084 - ExporterManager - INFO - Exporting console data
