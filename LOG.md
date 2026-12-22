@@ -1507,3 +1507,29 @@ Risks: (1) a missed asymmetric offset anywhere silently reads K bytes as V (the 
   88-B entry); probe decode at 92K 85-100 tok/s (gate >= 70 passes); recall 27-31/40 (simulated 33 minus the ~3-prompt
   simulation optimism), HumanEval+ base 143-150; c=16 like v2 bf16 (TTFT p90 0.6-0.8 s, ITL p50 26-30 / p90 35-40 ms,
   goodput 0.40-0.50 req/s). Estimated GPU time: probe ~5 min, recall ~6, HumanEval+ ~6, c=16 ~25: ~45 min.
+
+### 2026-12-22 08:10-08:58 UTC: Track A results, c=24 on box 3 (A1 results/20261222-0810-vllm-lm5v2-bf16-workloadA-c24/, A2 results/20261222-0835-vllm-fp8kv-box3-workloadA-c24/)
+Both: aiperf exit 0, GPU 0 MiB after, 0 server errors. A1: 36/36 v2 lines, KV 764,217, 4 error records of 1,147. A2: FLASH_ATTN fp8,
+KV 512,697, 1 error record of 1,316.
+| c=24, box 3 (measured) | FP8 | v2 (5-bit, bf16 levels) |
+|---|---|---|
+| peak KV use | 99.99% | 93.2% |
+| prefix-cache hit rate (GPU) | 32.6% | 92.8% |
+| preemptions / waiting peak | 8 / 11 | 0 / 12 |
+| TTFT p50 / p90 / p99 (s) | 1.37 / 15.36 / 21.32 | 0.46 / 0.80 / 4.52 |
+| ITL p50 / p90 / p99 (ms) | 22.5 / 66.4 / 96.3 | 53.0 / 75.8 / 125.4 |
+| requests completed (20 min) | 1,316 | 1,147 |
+| output tokens/s | 429 | 319 |
+| requests meeting both targets | 45.1% | 10.3% |
+| goodput (req/s) | 0.463 | 0.086 |
+| time per request: queue / prefill / decode (s), decode share | 3.83 / 0.70 / 16.96, 79% | 0.01 / 0.34 / 24.09, 99% |
+Verdicts: A1 (v2): prefix hit 90-97% confirmed (92.8); peak KV 85-100% confirmed (93.2); TTFT p90 1-3 s falsified (0.80 s, better);
+ITL p50 33-40 / p90 45-55 ms falsified (53.0 / 75.8, worse); meeting both 15-30% falsified (10.3%, worse).
+A2 (FP8): prefix hit 55-70% falsified (32.6%, worse: the cache thrashes); peak ~100% confirmed; TTFT p90 4-8 s falsified (15.4 s,
+worse); ITL p50 20-25 / p90 50-70 ms confirmed (22.5 / 66.4); meeting both 35-55% confirmed (45.1%).
+Reading: at 24 sessions the extra cache does what it should for prefill: FP8's hit rate falls from 80% (c=16) to 33%, with 8
+preemptions and TTFT p90 15.4 s, while v2 keeps 93% hits and TTFT p90 0.80 s. But v2's decode slows from ITL p50 27.4 ms (c=16) to
+53.0 ms and its throughput drops below its own c=16 run (1,147 vs 1,492 requests), so FP8 still has 5.4x the goodput. Hypothesis,
+NOT verified: vLLM sends decode batches of more than seq_threshold_3D = 16 sequences to the 2D kernel (no softmax segments), so at
+c=24 each v2 decode program reads a whole 40K context alone; FP8 runs FlashAttention, which has no such switch. Testable without a
+model with the gpu_v2_s2.py harness at 24 sequences (2D vs 3D).

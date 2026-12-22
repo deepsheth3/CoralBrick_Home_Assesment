@@ -1,0 +1,1 @@
+20261222-0835-vllm-fp8kv-box3-workloadA-c24: requests 1364; per request queue 3.83 s, prefill 0.70 s, decode 16.96 s; share queue 18% prefill 3% decode 79%

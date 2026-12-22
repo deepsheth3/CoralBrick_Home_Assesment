@@ -1,0 +1,151 @@
+2026-12-22 08:11:37.176 - aiperf.cli_runner._single_run - INFO - Starting AIPerf System
+2026-12-22 08:11:37.460 - GPUTelemetryJSONLWriter_c4476b89 - INFO - GPU telemetry export enabled: /workspace/takehome/results/20261222-0810-vllm-lm5v2-bf16-workloadA-c24/aiperf/gpu_telemetry_export.jsonl
+2026-12-22 08:11:37.465 - OTelMetricsResultsProcessor_06a16096 - INFO - Telemetry streaming is disabled (set --otel-url and/or --mlflow-tracking-uri to enable)
+2026-12-22 08:11:37.466 - _ServiceRegistry - INFO - Registered: Worker_Manager ('worker_manager') [0/0]
+2026-12-22 08:11:37.466 - system_controller - INFO - Registered Worker Manager (id: 'worker_manager')
+2026-12-22 08:11:37.466 - RecordExportJSONLWriter_ab3a694e - INFO - Record metrics export enabled: /workspace/takehome/results/20261222-0810-vllm-lm5v2-bf16-workloadA-c24/aiperf/profile_export.jsonl
+2026-12-22 08:11:37.466 - system_controller - INFO - Registered Worker Manager (id: 'worker_manager')
+2026-12-22 08:11:37.511 - _ServiceRegistry - INFO - Registered: Dataset_Manager ('dataset_manager') [0/0]
+2026-12-22 08:11:37.511 - system_controller - INFO - Registered Dataset Manager (id: 'dataset_manager')
+2026-12-22 08:11:37.514 - _ServiceRegistry - INFO - Registered: Records_Manager ('records_manager') [0/0]
+2026-12-22 08:11:37.514 - system_controller - INFO - Registered Records Manager (id: 'records_manager')
+2026-12-22 08:11:37.514 - _ServiceRegistry - INFO - Registered: Gpu_Telemetry_Manager ('gpu_telemetry_manager') [0/0]
+2026-12-22 08:11:37.515 - system_controller - INFO - Registered Gpu Telemetry Manager (id: 'gpu_telemetry_manager')
+2026-12-22 08:11:37.520 - _ServiceRegistry - INFO - Registered: Record_Processor ('record_processor_ab2dd8d4') [0/0]
+2026-12-22 08:11:37.520 - system_controller - INFO - Registered Record Processor (id: 'record_processor_ab2dd8d4')
+2026-12-22 08:11:37.529 - _ServiceRegistry - INFO - Registered: Record_Processor ('record_processor_c0066820') [0/0]
+2026-12-22 08:11:37.529 - system_controller - INFO - Registered Record Processor (id: 'record_processor_c0066820')
+2026-12-22 08:11:37.529 - system_controller - INFO - Registered Record Processor (id: 'record_processor_c0066820')
+2026-12-22 08:11:37.532 - _ServiceRegistry - INFO - Registered: Record_Processor ('record_processor_3b7a62f0') [0/0]
+2026-12-22 08:11:37.532 - system_controller - INFO - Registered Record Processor (id: 'record_processor_3b7a62f0')
+2026-12-22 08:11:37.533 - system_controller - INFO - Registered Record Processor (id: 'record_processor_3b7a62f0')
+2026-12-22 08:11:37.556 - system_controller - INFO - Registered Dataset Manager (id: 'dataset_manager')
+2026-12-22 08:11:37.570 - system_controller - INFO - Registered Gpu Telemetry Manager (id: 'gpu_telemetry_manager')
+2026-12-22 08:11:37.576 - server_metrics_manager - INFO - Server Metrics: Discovered 1 endpoints: ['http://localhost:8000/metrics']
+2026-12-22 08:11:37.580 - system_controller - INFO - Registered Records Manager (id: 'records_manager')
+2026-12-22 08:11:37.592 - _ServiceRegistry - INFO - Registered: Server_Metrics_Manager ('server_metrics_manager') [0/0]
+2026-12-22 08:11:37.593 - system_controller - INFO - Registered Server Metrics Manager (id: 'server_metrics_manager')
+2026-12-22 08:11:37.593 - system_controller - INFO - Registered Server Metrics Manager (id: 'server_metrics_manager')
+2026-12-22 08:11:37.616 - system_controller - INFO - Registered Record Processor (id: 'record_processor_ab2dd8d4')
+2026-12-22 08:11:37.685 - _ServiceRegistry - INFO - Registered: Timing_Manager ('timing_manager') [0/0]
+2026-12-22 08:11:37.686 - system_controller - INFO - Registered Timing Manager (id: 'timing_manager')
+2026-12-22 08:11:37.686 - system_controller - INFO - Registered Timing Manager (id: 'timing_manager')
+2026-12-22 08:11:37.689 - _ServiceRegistry - INFO - Registered: Worker ('worker_c56db425') [0/0]
+2026-12-22 08:11:37.689 - system_controller - INFO - Registered Worker (id: 'worker_c56db425')
+2026-12-22 08:11:37.689 - _ServiceRegistry - INFO - Registered: Worker ('worker_8a43a28c') [0/0]
+2026-12-22 08:11:37.689 - system_controller - INFO - Registered Worker (id: 'worker_8a43a28c')
+2026-12-22 08:11:37.690 - _ServiceRegistry - INFO - Registered: Worker ('worker_8565957d') [0/0]
+2026-12-22 08:11:37.690 - system_controller - INFO - Registered Worker (id: 'worker_8565957d')
+2026-12-22 08:11:37.691 - _ServiceRegistry - INFO - Registered: Worker ('worker_32a1620e') [0/0]
+2026-12-22 08:11:37.691 - system_controller - INFO - Registered Worker (id: 'worker_32a1620e')
+2026-12-22 08:11:37.691 - system_controller - INFO - Registered Worker (id: 'worker_32a1620e')
+2026-12-22 08:11:37.692 - _ServiceRegistry - INFO - Registered: Worker ('worker_29a693fd') [0/0]
+2026-12-22 08:11:37.692 - system_controller - INFO - Registered Worker (id: 'worker_29a693fd')
+2026-12-22 08:11:37.692 - _ServiceRegistry - INFO - Registered: Worker ('worker_25f12205') [0/0]
+2026-12-22 08:11:37.692 - system_controller - INFO - Registered Worker (id: 'worker_25f12205')
+2026-12-22 08:11:37.692 - system_controller - INFO - Registered Worker (id: 'worker_25f12205')
+2026-12-22 08:11:37.693 - _ServiceRegistry - INFO - Registered: Worker ('worker_34a12e22') [0/0]
+2026-12-22 08:11:37.693 - system_controller - INFO - Registered Worker (id: 'worker_34a12e22')
+2026-12-22 08:11:37.694 - system_controller - INFO - Registered Worker (id: 'worker_34a12e22')
+2026-12-22 08:11:37.694 - _ServiceRegistry - INFO - Registered: Worker ('worker_3ff67ddf') [0/0]
+2026-12-22 08:11:37.694 - system_controller - INFO - Registered Worker (id: 'worker_3ff67ddf')
+2026-12-22 08:11:37.694 - system_controller - INFO - Registered Worker (id: 'worker_3ff67ddf')
+2026-12-22 08:11:37.697 - _ServiceRegistry - INFO - Registered: Worker ('worker_13c7c838') [0/0]
+2026-12-22 08:11:37.697 - system_controller - INFO - Registered Worker (id: 'worker_13c7c838')
+2026-12-22 08:11:37.697 - system_controller - INFO - Registered Worker (id: 'worker_13c7c838')
+2026-12-22 08:11:37.698 - _ServiceRegistry - INFO - Registered: Worker ('worker_d69d4032') [0/0]
+2026-12-22 08:11:37.698 - system_controller - INFO - Registered Worker (id: 'worker_d69d4032')
+2026-12-22 08:11:37.698 - system_controller - INFO - Registered Worker (id: 'worker_d69d4032')
+2026-12-22 08:11:37.701 - _ServiceRegistry - INFO - Registered: Worker ('worker_1f5fb8d0') [0/0]
+2026-12-22 08:11:37.701 - system_controller - INFO - Registered Worker (id: 'worker_1f5fb8d0')
+2026-12-22 08:11:37.701 - system_controller - INFO - Registered Worker (id: 'worker_1f5fb8d0')
+2026-12-22 08:11:37.706 - _ServiceRegistry - INFO - Registered: Worker ('worker_b4652c27') [0/0]
+2026-12-22 08:11:37.706 - system_controller - INFO - Registered Worker (id: 'worker_b4652c27')
+2026-12-22 08:11:37.706 - system_controller - INFO - Registered Worker (id: 'worker_b4652c27')
+2026-12-22 08:11:37.706 - _ServiceRegistry - INFO - Registered: Worker ('worker_b580258c') [0/0]
+2026-12-22 08:11:37.706 - system_controller - INFO - Registered Worker (id: 'worker_b580258c')
+2026-12-22 08:11:37.706 - system_controller - INFO - Registered Worker (id: 'worker_b580258c')
+2026-12-22 08:11:37.710 - _ServiceRegistry - INFO - Registered: Worker ('worker_4be99e24') [0/0]
+2026-12-22 08:11:37.710 - system_controller - INFO - Registered Worker (id: 'worker_4be99e24')
+2026-12-22 08:11:37.710 - system_controller - INFO - Registered Worker (id: 'worker_4be99e24')
+2026-12-22 08:11:37.789 - system_controller - INFO - Registered Worker (id: 'worker_8a43a28c')
+2026-12-22 08:11:37.789 - system_controller - INFO - Registered Worker (id: 'worker_c56db425')
+2026-12-22 08:11:37.789 - system_controller - INFO - Registered Worker (id: 'worker_29a693fd')
+2026-12-22 08:11:37.790 - system_controller - INFO - Registered Worker (id: 'worker_8565957d')
+2026-12-22 08:11:37.949 - system_controller - INFO - System state: initializing -> configuring
+2026-12-22 08:11:37.949 - system_controller - INFO - AIPerf System is CONFIGURING
+2026-12-22 08:11:37.949 - system_controller - INFO - Configuring all services to start profiling
+2026-12-22 08:11:37.950 - InferenceResultParser_eef5059d - INFO - Tokenization is disabled for this endpoint, skipping tokenizer configuration
+2026-12-22 08:11:37.950 - InferenceResultParser_ead53755 - INFO - Tokenization is disabled for this endpoint, skipping tokenizer configuration
+2026-12-22 08:11:37.950 - InferenceResultParser_7d8076f9 - INFO - Tokenization is disabled for this endpoint, skipping tokenizer configuration
+2026-12-22 08:11:37.950 - timing_manager - INFO - Waiting for dataset to be configured before configuring timing
+2026-12-22 08:11:37.958 - server_metrics_manager - INFO - Server Metrics: Capturing baseline metrics...
+2026-12-22 08:11:37.965 - gpu_telemetry_manager - WARNING - GPU Telemetry: http://localhost:9400/metrics is not reachable
+2026-12-22 08:11:37.966 - gpu_telemetry_manager - WARNING - GPU Telemetry: http://localhost:9401/metrics is not reachable
+2026-12-22 08:11:37.967 - system_controller - INFO - DCGM telemetry skipped: no telemetry sources reachable
+2026-12-22 08:11:37.972 - http://localhost:8000/metrics - INFO - Skipping unsupported summary metric: http_request_size_bytes
+2026-12-22 08:11:37.972 - http://localhost:8000/metrics - INFO - Skipping unsupported summary metric: http_response_size_bytes
+2026-12-22 08:11:37.977 - system_controller - INFO - Server metrics enabled - 1/1 endpoint(s) reachable.
+2026-12-22 08:11:39.748 - dataset_manager - INFO - Memory-mapped dataset cache HIT (key=ad7974cf89a9962c96623d3d16fd7d48); skipping tokenizer + composer.
+2026-12-22 08:11:39.749 - aiperf.dataset.mmap_cache - INFO - Restored mmap cache file dataset.dat via hardlink in 0.000s (2.20 GiB)
+2026-12-22 08:11:39.749 - aiperf.dataset.mmap_cache - INFO - Restored mmap cache file index.dat via hardlink in 0.000s (0.00 GiB)
+2026-12-22 08:11:39.749 - aiperf.dataset.mmap_cache - INFO - Restored mmap cache files in 0.000s via dataset=hardlink index=hardlink (dataset=2.20 GiB, index=0.00 GiB)
+2026-12-22 08:11:39.875 - dataset_manager - INFO - sampling strategy: sequential, unique conversations: 306, unique turn count: 17531
+2026-12-22 08:11:39.961 - PhaseOrchestrator_d582f470 - INFO - Initialized 2 phase(s): ['Warmup', 'Profiling']
+2026-12-22 08:11:40.380 - EventLoopMonitor - WARNING - Event loop for worker_8565957d is taking too long to run. Overhead: 34.75ms
+2026-12-22 08:11:40.448 - dataset_manager - INFO - Dataset client initialized and freed 0 conversations from memory
+2026-12-22 08:11:40.448 - system_controller - INFO - All services configured in 2.50 seconds
+2026-12-22 08:11:40.449 - system_controller - INFO - System state: configuring -> ready
+2026-12-22 08:11:40.450 - system_controller - INFO - AIPerf System is CONFIGURED
+2026-12-22 08:11:40.451 - server_metrics_manager - INFO - Server Metrics: Started 1 collector(s) successfully
+2026-12-22 08:11:40.453 - RateTiming - INFO - Creating interval generator: pattern=concurrency_burst, rate=None, smoothness=None
+2026-12-22 08:11:40.453 - PhaseRunner - NOTICE - Phase warmup (warmup) started | phase_index=0 | target: 48 requests
+2026-12-22 08:11:40.453 - system_controller - INFO - All services started profiling successfully
+2026-12-22 08:11:40.453 - system_controller - INFO - System state: ready -> profiling
+2026-12-22 08:11:40.453 - system_controller - INFO - AIPerf System is PROFILING
+2026-12-22 08:11:40.454 - system_controller - INFO - Waiting for result domains: profile, server_metrics
+2026-12-22 08:11:40.454 - records_manager - INFO - Credit phase start: warmup
+2026-12-22 08:11:40.454 - RateTiming - INFO - Rate loop pacing via timerfd (kernel hrtimer)
+2026-12-22 08:11:43.887 - records_manager - WARNING - Token usage is reported but no prompt-cache read tokens were seen (usage.prompt_tokens_details.cached_tokens absent). If your server uses prefix/KV caching, enable cache reporting so AIPerf can populate the prompt-cache metrics: vLLM --enable-prompt-tokens-details, SGLang --enable-cache-report (TRT-LLM reports it by default).
+2026-12-22 08:11:43.887 - MetricsAccumulator_a60cdb30 - WARNING - Token usage is reported but no prompt-cache read tokens were seen (usage.prompt_tokens_details.cached_tokens absent). If your server uses prefix/KV caching, enable cache reporting so AIPerf can populate the prompt-cache metrics: vLLM --enable-prompt-tokens-details, SGLang --enable-cache-report (TRT-LLM reports it by default).
+2026-12-22 08:11:47.681 - PhaseRunner - NOTICE - Phase warmup (warmup) sending complete | sent=48, completed=24, in_flight=24 | sessions: sent=24, completed=0
+2026-12-22 08:11:49.642 - PhaseRunner - INFO - Waiting 2.0s for server metrics flush before ending warmup...
+2026-12-22 08:11:51.642 - PhaseRunner - NOTICE - Phase warmup (warmup) complete | completed=48, cancelled=0, worker_errors=0 | sessions: completed=0, cancelled=0 | elapsed=9.19s
+2026-12-22 08:11:51.643 - server_metrics_manager - INFO - Server Metrics: Draining 1 in-flight scrape(s) before warmup boundary...
+2026-12-22 08:11:51.660 - server_metrics_manager - INFO - Server Metrics: Warmup complete, capturing final warmup metrics...
+2026-12-22 08:11:51.675 - RateTiming - INFO - Creating interval generator: pattern=concurrency_burst, rate=None, smoothness=None
+2026-12-22 08:11:51.676 - PhaseRunner - NOTICE - Phase profiling (profiling) started | phase_index=1 | profiling_index=0 | target: 1200.0s duration
+2026-12-22 08:11:51.676 - PhaseRunner - INFO - Waiting for event 'profiling phase sending' with timeout of 1199.999839369s
+2026-12-22 08:11:51.676 - RateTiming - INFO - Rate loop pacing via timerfd (kernel hrtimer)
+2026-12-22 08:11:51.676 - records_manager - INFO - Credit phase start: profiling
+2026-12-22 08:12:07.441 - MultiProcessServiceManager_0c1fcd61 - WARNING - Optional service 'gpu_telemetry_manager' (gpu_telemetry_manager) missed heartbeats on 2 consecutive ticks; dropping it and continuing the benchmark without it.
+2026-12-22 08:25:42.276 - EventLoopMonitor - WARNING - Event loop for worker_8a43a28c is taking too long to run. Overhead: 36.39ms
+2026-12-22 08:31:51.675 - PhaseRunner - INFO - Timeout of 1199.999839369s elapsed for event 'profiling phase sending'
+2026-12-22 08:31:51.675 - PhaseRunner - NOTICE - Phase profiling (profiling) sending complete | sent=1,148, completed=1,124, in_flight=24 | sessions: sent=33, completed=9 | timeout_triggered=True
+2026-12-22 08:31:51.676 - PhaseRunner - INFO - Waiting for event 'profiling phase credits returned' with timeout of 180.00006764399996s
+2026-12-22 08:31:51.676 - records_manager - INFO - Sent 1,148 requests. Waiting for all to complete...
+2026-12-22 08:34:51.676 - PhaseRunner - INFO - Timeout of 180.00006764399996s elapsed for event 'profiling phase credits returned'
+2026-12-22 08:34:51.676 - PhaseRunner - WARNING - Phase profiling timed out, cancelling all credits. Stats: sent=1148, completed=1147, cancelled=0, in_flight=1
+2026-12-22 08:34:51.676 - StickyCreditRouter_55d243ad - INFO - Sent cancellation requests for 1 in-flight credits across 1 workers
+2026-12-22 08:34:51.676 - PhaseRunner - INFO - Waiting for all cancelled credits to be returned for phase profiling. Need 1 more credits.
+2026-12-22 08:34:51.677 - PhaseRunner - INFO - All cancelled credits returned for phase profiling
+2026-12-22 08:34:51.677 - PhaseRunner - NOTICE - Phase profiling (profiling) complete | completed=1,147, cancelled=1, worker_errors=0 | sessions: completed=10, cancelled=0 | elapsed=1380.00s | grace_period_timeout=True
+2026-12-22 08:34:51.677 - PhaseOrchestrator_d582f470 - NOTICE - All credits completed
+2026-12-22 08:34:51.677 - records_manager - INFO - Received CREDIT_PHASE_COMPLETE message, Phase complete: PhaseRecordsStats(phase=CreditPhase.PROFILING, phase_index=1, profiling_index=0, phase_name='profiling', phase_kind='profiling', start_ns=1797927111676085065, sent_end_ns=1797928311675803272, requests_end_ns=1797928491677091339, baseline_start_ns=1797927111676074480, baseline_end_ns=1797928491677100789, total_expected_requests=None, expected_duration_sec=None, expected_num_sessions=None, expected_grace_period_sec=None, final_requests_sent=None, final_requests_completed=1147, final_requests_cancelled=1, final_request_errors=0, final_sent_sessions=None, final_completed_sessions=None, final_cancelled_sessions=None, timeout_triggered=True, grace_period_timeout_triggered=True, was_cancelled=False, sessions_ended_on_truncation=0, turns_skipped_on_truncation=0, records_end_ns=None, success_records=1143, error_records=4)
+2026-12-22 08:34:51.677 - records_manager - NOTICE - All requests have completed, please wait for the results to be processed (currently 1,147 of 1,147 records processed)...
+2026-12-22 08:34:51.678 - records_manager - INFO - All credits complete, please wait for the results to be processed...
+2026-12-22 08:34:51.678 - system_controller - INFO - Received credits complete from 'timing_manager'
+2026-12-22 08:34:51.678 - records_manager - INFO - Processed 1143 valid requests and 4 errors (1147 total).
+2026-12-22 08:34:51.678 - records_manager - INFO - Error accounting: worker_errors=0, response_processing_errors=4, total_errors=4.
+2026-12-22 08:34:51.678 - records_manager - INFO - Received all records, processing now...
+2026-12-22 08:34:51.678 - system_controller - INFO - System state: profiling -> processing
+2026-12-22 08:34:51.690 - server_metrics_manager - INFO - Waiting 2.0s for server metrics flush period (profiling complete)...
+2026-12-22 08:34:53.677 - server_metrics_manager - INFO - Server Metrics: Profiling complete, capturing final metrics...
+2026-12-22 08:34:57.033 - records_manager - INFO - Processing records results...
+2026-12-22 08:34:57.038 - system_controller - INFO - Waiting for result domains: profile
+2026-12-22 08:34:57.372 - records_manager - INFO - _finalize_and_process_results completed
+2026-12-22 08:34:57.372 - system_controller - INFO - System state: processing -> stopping
+2026-12-22 08:34:57.372 - system_controller - INFO - All results received, initiating shutdown
+2026-12-22 08:34:57.373 - system_controller - INFO - System state: stopping -> shutdown
+2026-12-22 08:34:57.976 - ExporterManager - INFO - Exporting all records
+2026-12-22 08:34:58.068 - ExporterManager - INFO - Exporting console data
