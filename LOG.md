@@ -1624,3 +1624,24 @@ faster than 5-bit v2 is not measured (B4's timing section did not run); one cand
 - 09:55 UTC: 3D-threshold verification at 24 x 40K (results/lm5_v2/c24_3d_verify.log): 3D vs 2D output max abs diff / max |2D|
   5.35e-3 (5-bit v2) / 5.38e-3 (K6V4): summation-order / bf16 output rounding; ms per call 2D -> 3D: 2.371 -> 1.209 (1.96x),
   2.433 -> 1.156 (2.10x). Prediction (<= 1e-2; ~1.9x): confirmed. Codec for c=24 per the user's rule: K6V4 (146 / 29).
+
+### 2026-12-22 09:55-10:19 UTC: c=24 on K6V4 with the 3D-threshold fix (results/20261222-0954-vllm-k6v4-3d-workloadA-c24/)
+- aiperf exit 0, 1 error record of 1,275; 0 server errors; server log "OMNI_KV_LM5 3D decode threshold: 16 -> 32 sequences";
+  KV 764,217 tokens (the extra 4.3 MiB of scratch did not change the reported capacity). GPU 0 MiB after: idle since 10:19 UTC.
+| c=24, box 3 | FP8 | 5-bit v2, no fix | K6V4 + 3D fix |
+|---|---|---|---|
+| peak KV / prefix hit | 99.99% / 32.6% | 93.2% / 92.8% | 99.8% / 79.8% |
+| TTFT p50 / p90 / p99 (s) | 1.37 / 15.36 / 21.32 | 0.46 / 0.80 / 4.52 | 0.36 / 1.62 / 10.59 |
+| ITL p50 / p90 / p99 (ms) | 22.5 / 66.4 / 96.3 | 53.0 / 75.8 / 125.4 | 31.7 / 79.9 / 247.1 |
+| requests / output tok/s | 1,316 / 429 | 1,147 / 319 | 1,275 / 378 |
+| meeting both / goodput | 45.1% / 0.463 | 10.3% / 0.086 | 25.2% / 0.237 |
+| queue / prefill / decode per request (s) | 3.83 / 0.70 / 16.96 | 0.01 / 0.34 / 24.09 | 0.10 / 0.61 / 21.51 |
+- Predictions: threshold line confirmed; KV ~763,900 falsified (764,217 unchanged); prefix hit ~93% falsified (79.8%); peak ~93%
+  falsified (99.8%); TTFT p90 0.8-1.2 s falsified (1.62 s); ITL p50 32-38 ms narrowly falsified on the better side (31.7);
+  ITL p90 45-55 ms falsified (79.9, worse); meeting both 15-30% confirmed (25.2%); goodput 0.15-0.35 confirmed (0.237);
+  requests 1,300-1,500 narrowly falsified (1,275).
+- Reading: the fix brings median decode back (ITL p50 53.0 -> 31.7 ms) and nearly triples goodput vs the unfixed 5-bit run,
+  but at 24 sessions the codec is still about half of FP8 (goodput 0.237 vs 0.463). Its cache now fills too (99.8%, 80% hits)
+  because sessions advance further than in the unfixed run; its ITL tail (p90 79.9, p99 247 ms) is the weak point (not
+  diagnosed; mixed prefill + decode batches run on the 2D path). Not a like-for-like codec comparison with the unfixed run
+  (5-bit vs K6V4 and fix vs no fix changed together, as the user's rule chose the codec).

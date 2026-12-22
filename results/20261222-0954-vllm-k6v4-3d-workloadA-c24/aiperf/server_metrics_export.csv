@@ -1,0 +1,127 @@
+# AIPerf Server Metrics Export (CSV)
+# aiperf_version: 0.15.0
+# schema_version: 1.0
+# benchmark_id: 8b03f9283df5
+# Note: Same benchmark_id and version appear in JSON and Parquet exports
+#
+Endpoint,Type,Metric,Unit,avg,min,max,std,p1,p5,p10,p25,p50,p75,p90,p95,p99,engine,model_name,reason,sleep_state,Description
+localhost:8000,gauge,process_max_fds,,65535.0000,65535.0000,65535.0000,0.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,,,,,Maximum number of open file descriptors.
+localhost:8000,gauge,process_open_fds,,72.7486,52.0000,77.0000,6.6360,52.0000,52.0000,63.0000,75.0000,75.0000,75.0000,75.0000,75.0000,76.0000,,,,,Number of open file descriptors.
+localhost:8000,gauge,process_resident_memory_bytes,bytes,2070862587.2768,2050273280.0000,2076487680.0000,6287450.9592,2053058560.0000,2057482240.0000,2061250560.0000,2066165760.0000,2074030080.0000,2075504640.0000,2076487680.0000,2076487680.0000,2076487680.0000,,,,,Resident memory size in bytes.
+localhost:8000,gauge,process_start_time_seconds,seconds,1797933295.9500,1797933295.9500,1797933295.9500,0.0000,1797933295.9500,1797933295.9500,1797933295.9500,1797933295.9500,1797933295.9500,1797933295.9500,1797933295.9500,1797933295.9500,1797933295.9500,,,,,Start time of the process since unix epoch in seconds.
+localhost:8000,gauge,process_virtual_memory_bytes,bytes,11401609646.2563,11289526272.0000,11408044032.0000,12609069.0679,11384975360.0000,11389169664.0000,11392315392.0000,11397558272.0000,11405946880.0000,11406995456.0000,11408044032.0000,11408044032.0000,11408044032.0000,,,,,Virtual memory size in bytes.
+localhost:8000,gauge,vllm:kv_cache_usage_perc,ratio,0.6669,0.0000,0.9978,0.2922,0.0470,0.0543,0.1743,0.4722,0.7964,0.9151,0.9510,0.9665,0.9861,0,/workspace/models/gpt-oss-120b,,,KV-cache usage. 1 means 100 percent usage.
+localhost:8000,gauge,vllm:num_requests_running,requests,21.4121,0.0000,24.0000,6.6718,1.0000,1.0000,8.0000,23.0000,24.0000,24.0000,24.0000,24.0000,24.0000,0,/workspace/models/gpt-oss-120b,,,Number of requests in model execution batches.
+localhost:8000,gauge,vllm:num_requests_waiting,requests,0.1004,0.0000,11.0000,0.3846,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,1.0000,1.0000,0,/workspace/models/gpt-oss-120b,,,Number of requests waiting to be processed.
+localhost:8000,gauge,vllm:engine_sleep_state,,1.0000,1.0000,1.0000,0.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,0,/workspace/models/gpt-oss-120b,,awake,Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.
+localhost:8000,gauge,vllm:engine_sleep_state,,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,/workspace/models/gpt-oss-120b,,discard_all,Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.
+localhost:8000,gauge,vllm:engine_sleep_state,,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,/workspace/models/gpt-oss-120b,,weights_offloaded,Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.
+localhost:8000,gauge,vllm:num_requests_waiting_by_reason,requests,0.1004,0.0000,11.0000,0.3846,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,1.0000,1.0000,0,/workspace/models/gpt-oss-120b,capacity,,"Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting."
+localhost:8000,gauge,vllm:num_requests_waiting_by_reason,requests,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,/workspace/models/gpt-oss-120b,deferred,,"Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting."
+
+Endpoint,Type,Metric,Unit,total,rate,rate_avg,rate_min,rate_max,rate_std,engine,finished_reason,model_name,reason,source,generation,handler,method,status,Description
+localhost:8000,counter,process_cpu_seconds,seconds,159.9300,0.1181,,,,,,,,,,,,,,Total user and system CPU time spent in seconds.
+localhost:8000,counter,http_requests,requests,1275.0000,0.9415,,,,,,,,,,,/v1/chat/completions,POST,2xx,"Total number of requests by method, status and handler."
+localhost:8000,counter,python_gc_collections,,81717.0000,60.3441,,,,,,,,,,0,,,,Number of times this generation was collected
+localhost:8000,counter,python_gc_collections,,7429.0000,5.4860,,,,,,,,,,1,,,,Number of times this generation was collected
+localhost:8000,counter,python_gc_collections,,670.0000,0.4948,,,,,,,,,,2,,,,Number of times this generation was collected
+localhost:8000,counter,python_gc_objects_collected,,83049.0000,61.3278,,,,,,,,,,0,,,,Objects collected during gc
+localhost:8000,counter,python_gc_objects_collected,,7986.0000,5.8973,,,,,,,,,,1,,,,Objects collected during gc
+localhost:8000,counter,python_gc_objects_collected,,536.0000,0.3958,,,,,,,,,,2,,,,Objects collected during gc
+localhost:8000,counter,python_gc_objects_uncollectable,,0.0000,0.0000,,,,,,,,,,0,,,,Uncollectable objects found during GC
+localhost:8000,counter,python_gc_objects_uncollectable,,0.0000,0.0000,,,,,,,,,,1,,,,Uncollectable objects found during GC
+localhost:8000,counter,python_gc_objects_uncollectable,,0.0000,0.0000,,,,,,,,,,2,,,,Uncollectable objects found during GC
+localhost:8000,counter,vllm:admission_rejections,,0.0000,0.0000,,,,,,,/workspace/models/gpt-oss-120b,max_num_queued_reqs,,,,,,"Number of admission attempts rejected by a queue limit, by reason."
+localhost:8000,counter,vllm:admission_rejections,,0.0000,0.0000,,,,,,,/workspace/models/gpt-oss-120b,max_num_queued_tokens,,,,,,"Number of admission attempts rejected by a queue limit, by reason."
+localhost:8000,counter,vllm:estimated_flops_per_gpu,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,Estimated number of floating point operations per GPU (for Model Flops Utilization calculations).
+localhost:8000,counter,vllm:estimated_read_bytes_per_gpu,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,Estimated number of bytes read from memory per GPU (for Model Flops Utilization calculations).
+localhost:8000,counter,vllm:estimated_write_bytes_per_gpu,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,Estimated number of bytes written to memory per GPU (for Model Flops Utilization calculations).
+localhost:8000,counter,vllm:external_prefix_cache_hits,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,"External prefix cache hits from KV connector cross-instance cache sharing, in terms of number of cached tokens."
+localhost:8000,counter,vllm:external_prefix_cache_queries,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,"External prefix cache queries from KV connector cross-instance cache sharing, in terms of number of queried tokens."
+localhost:8000,counter,vllm:generation_tokens,tokens,510942.0000,377.3065,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,Number of generation tokens processed.
+localhost:8000,counter,vllm:mm_cache_hits,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,"Multi-modal cache hits, in terms of number of cached items."
+localhost:8000,counter,vllm:mm_cache_queries,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,"Multi-modal cache queries, in terms of number of queried items."
+localhost:8000,counter,vllm:num_preemptions,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,Cumulative number of preemption from the engine.
+localhost:8000,counter,vllm:prefix_cache_hits,,22028544.0000,16267.0394,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,"Prefix cache hits, in terms of number of cached tokens."
+localhost:8000,counter,vllm:prefix_cache_queries,,27595366.0000,20377.8746,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,"Prefix cache queries, in terms of number of queried tokens."
+localhost:8000,counter,vllm:prompt_tokens,tokens,27595366.0000,20377.8746,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,Number of prefill tokens processed.
+localhost:8000,counter,vllm:prompt_tokens_cached,,22028544.0000,16267.0394,,,,,0,,/workspace/models/gpt-oss-120b,,,,,,,Number of cached prompt tokens (local + external).
+localhost:8000,counter,vllm:prompt_tokens_by_source,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,external_kv_transfer,,,,,Number of prompt tokens by source.
+localhost:8000,counter,vllm:prompt_tokens_by_source,,22028544.0000,16267.0394,,,,,0,,/workspace/models/gpt-oss-120b,,local_cache_hit,,,,,Number of prompt tokens by source.
+localhost:8000,counter,vllm:prompt_tokens_by_source,,5566822.0000,4110.8351,,,,,0,,/workspace/models/gpt-oss-120b,,local_compute,,,,,Number of prompt tokens by source.
+localhost:8000,counter,vllm:prompt_tokens_cached_by_source,,22028544.0000,16267.0394,,,,,0,,/workspace/models/gpt-oss-120b,,device,,,,,"Prefix-cache hit tokens by the cache tier that supplied them: device (local HBM), host (offloaded to DRAM), disk, p2p (transferred from another vLLM instance) or external_unspecified. Counted at admission; sums to vllm:prefix_cache_hits + vllm:external_prefix_cache_hits."
+localhost:8000,counter,vllm:prompt_tokens_cached_by_source,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,disk,,,,,"Prefix-cache hit tokens by the cache tier that supplied them: device (local HBM), host (offloaded to DRAM), disk, p2p (transferred from another vLLM instance) or external_unspecified. Counted at admission; sums to vllm:prefix_cache_hits + vllm:external_prefix_cache_hits."
+localhost:8000,counter,vllm:prompt_tokens_cached_by_source,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,external_unspecified,,,,,"Prefix-cache hit tokens by the cache tier that supplied them: device (local HBM), host (offloaded to DRAM), disk, p2p (transferred from another vLLM instance) or external_unspecified. Counted at admission; sums to vllm:prefix_cache_hits + vllm:external_prefix_cache_hits."
+localhost:8000,counter,vllm:prompt_tokens_cached_by_source,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,host,,,,,"Prefix-cache hit tokens by the cache tier that supplied them: device (local HBM), host (offloaded to DRAM), disk, p2p (transferred from another vLLM instance) or external_unspecified. Counted at admission; sums to vllm:prefix_cache_hits + vllm:external_prefix_cache_hits."
+localhost:8000,counter,vllm:prompt_tokens_cached_by_source,,0.0000,0.0000,,,,,0,,/workspace/models/gpt-oss-120b,,p2p,,,,,"Prefix-cache hit tokens by the cache tier that supplied them: device (local HBM), host (offloaded to DRAM), disk, p2p (transferred from another vLLM instance) or external_unspecified. Counted at admission; sums to vllm:prefix_cache_hits + vllm:external_prefix_cache_hits."
+localhost:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,abort,/workspace/models/gpt-oss-120b,,,,,,,Count of successfully processed requests.
+localhost:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,error,/workspace/models/gpt-oss-120b,,,,,,,Count of successfully processed requests.
+localhost:8000,counter,vllm:request_success,requests,1275.0000,0.9415,,,,,0,length,/workspace/models/gpt-oss-120b,,,,,,,Count of successfully processed requests.
+localhost:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,repetition,/workspace/models/gpt-oss-120b,,,,,,,Count of successfully processed requests.
+localhost:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,stop,/workspace/models/gpt-oss-120b,,,,,,,Count of successfully processed requests.
+
+Endpoint,Type,Metric,Unit,count,count_rate,sum,sum_rate,avg,p1_estimate,p5_estimate,p10_estimate,p25_estimate,p50_estimate,p75_estimate,p90_estimate,p95_estimate,p99_estimate,request_type,engine,model_name,handler,method,Description,buckets
+localhost:8000,histogram,http_request_duration_highr_seconds,seconds,1275,0.9415,29372.9903,21.6906,23.0376,1.8484,2.3416,2.7437,3.5000,5.7595,21.1501,51.8776,133.4636,221.9673,,,,,,Latency with many buckets but no API specific labels. Made for more accurate percentile calculations.,0.01=0;0.025=0;0.05=0;0.075=0;0.1=0;0.25=0;0.5=0;0.75=0;1.0=0;1.5=0;2.0=23;2.5=77;3.0=168;3.5=307;4.0=409;4.5=506;5.0=576;7.5=725;10.0=796;30.0=1057;60.0=1168;+Inf=1275
+localhost:8000,histogram,http_request_duration_seconds,seconds,1275,0.9415,29372.9903,21.6906,23.0376,1.4408,3.2038,5.4075,12.0188,23.0376,34.0565,40.6678,42.8715,44.6345,,,,/v1/chat/completions,POST,Latency with only few buckets by handler. Made to be only used if aggregation by handler is important.,0.1=0;0.5=0;1.0=0;+Inf=1275
+localhost:8000,histogram,vllm:e2e_request_latency_seconds,seconds,1275,0.9415,29335.0241,21.6625,23.0079,1.8125,2.3171,2.6187,3.4997,5.8289,20.1164,48.2034,97.7743,230.4008,,0,/workspace/models/gpt-oss-120b,,,Histogram of e2e request latency in seconds.,0.3=0;0.5=0;0.8=0;1.0=0;1.5=0;2.0=28;2.5=80;5.0=579;10.0=797;15.0=887;20.0=947;30.0=1058;40.0=1113;50.0=1149;60.0=1169;120.0=1229;240.0=1263;480.0=1271;960.0=1275;1920.0=1275;7680.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:inter_token_latency_seconds,seconds,509667,376.3650,28356.6862,20.9401,0.0556,0.0084,0.0129,0.0193,0.0253,0.0293,0.0351,0.0388,0.1413,0.8370,,0,/workspace/models/gpt-oss-120b,,,Histogram of inter-token latency in seconds.,0.01=12453;0.025=102092;0.05=459420;0.075=466555;0.1=472537;0.15=485957;0.2=491387;0.3=495888;0.4=496651;0.5=497473;0.75=503235;1.0=506559;2.5=509667;5.0=509667;7.5=509667;10.0=509667;20.0=509667;40.0=509667;80.0=509667;+Inf=509667
+localhost:8000,histogram,vllm:iteration_tokens_total,tokens,34979,25.8303,6077764.0000,4488.1417,173.7547,0.0345,0.1469,0.2874,0.7087,20.5029,25.2076,28.0304,28.9714,1204.6543,,0,/workspace/models/gpt-oss-120b,,,Histogram of number of tokens per engine_step.,1.0=12452;8.0=14169;16.0=14555;32.0=33765;64.0=33765;128.0=33796;256.0=34040;512.0=34338;1024.0=34602;2048.0=34772;4096.0=34821;8192.0=34843;16384.0=34871;+Inf=34979
+localhost:8000,histogram,vllm:request_decode_time_seconds,seconds,1275,0.9415,28356.6862,20.9401,22.2405,1.5536,2.1094,2.5000,3.2833,5.3716,18.7092,47.7537,95.1244,230.1043,,0,/workspace/models/gpt-oss-120b,,,Histogram of time spent in DECODE phase for request.,0.3=0;0.5=0;0.8=0;1.0=0;1.5=7;2.0=45;2.5=110;5.0=609;10.0=815;15.0=904;20.0=966;30.0=1076;40.0=1118;50.0=1150;60.0=1171;120.0=1231;240.0=1263;480.0=1271;960.0=1275;1920.0=1275;7680.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_generation_tokens,tokens,1275,0.9415,510942.0000,377.3065,400.7388,50.0000,56.8799,66.4937,88.2283,132.2243,393.2620,943.9090,1573.2882,3578.7295,,0,/workspace/models/gpt-oss-120b,,,Number of generation tokens processed.,1.0=0;2.0=0;5.0=0;10.0=0;20.0=0;50.0=2;100.0=434;200.0=808;500.0=1012;1000.0=1155;2000.0=1237;5000.0=1270;10000.0=1273;20000.0=1275;50000.0=1275;100000.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_inference_time_seconds,seconds,1275,0.9415,29150.1669,21.5260,22.8629,1.7931,2.2967,2.6059,3.4729,5.7896,20.0134,48.1399,97.1304,230.3517,,0,/workspace/models/gpt-oss-120b,,,Histogram of time spent in RUNNING phase for request.,0.3=0;0.5=0;0.8=0;1.0=0;1.5=0;2.0=28;2.5=82;5.0=583;10.0=798;15.0=887;20.0=948;30.0=1062;40.0=1115;50.0=1149;60.0=1171;120.0=1229;240.0=1263;480.0=1271;960.0=1275;1920.0=1275;7680.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_max_num_generation_tokens,tokens,1275,0.9415,510942.0000,377.3065,400.7388,50.0000,56.8799,66.4937,88.2283,132.2243,393.2620,943.9090,1573.2882,3578.7295,,0,/workspace/models/gpt-oss-120b,,,Histogram of maximum number of requested generation tokens.,1.0=0;2.0=0;5.0=0;10.0=0;20.0=0;50.0=2;100.0=434;200.0=808;500.0=1012;1000.0=1155;2000.0=1237;5000.0=1270;10000.0=1273;20000.0=1275;50000.0=1275;100000.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_num_preemptions,,1275,0.9415,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,,0,/workspace/models/gpt-oss-120b,,,Histogram of the number of times a request was preempted.,1.0=1275;2.0=1275;3.0=1275;4.0=1275;5.0=1275;10.0=1275;20.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_params_max_tokens,tokens,1275,0.9415,510942.0000,377.3065,400.7388,50.0000,56.8799,66.4937,88.2283,132.2243,393.2620,943.9090,1573.2882,3578.7295,,0,/workspace/models/gpt-oss-120b,,,Histogram of the max_tokens request parameter.,1.0=0;2.0=0;5.0=0;10.0=0;20.0=0;50.0=2;100.0=434;200.0=808;500.0=1012;1000.0=1155;2000.0=1237;5000.0=1270;10000.0=1273;20000.0=1275;50000.0=1275;100000.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_params_n,,1275,0.9415,1275.0000,0.9415,1.0000,0.4104,0.4504,0.5003,0.6502,0.9000,1.0000,1.0000,1.0000,1.0000,,0,/workspace/models/gpt-oss-120b,,,Histogram of the n request parameter.,1.0=1275;2.0=1275;5.0=1275;10.0=1275;20.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_prefill_kv_computed_tokens,tokens,1275,0.9415,5566822.0000,4110.8351,4366.1349,80.4740,120.7480,155.0578,259.2855,536.9223,1277.4352,11382.8307,36989.7226,54073.4995,,0,/workspace/models/gpt-oss-120b,,,Histogram of new KV tokens computed during prefill (excluding cached tokens).,1.0=0;2.0=0;5.0=0;10.0=0;20.0=0;50.0=2;100.0=29;200.0=236;500.0=619;1000.0=893;2000.0=1072;5000.0=1133;10000.0=1143;20000.0=1171;50000.0=1259;100000.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_prefill_time_seconds,seconds,1275,0.9415,793.4807,0.5859,0.6223,0.0286,0.0435,0.0621,0.1179,0.2054,0.2857,0.9906,4.1119,7.8686,,0,/workspace/models/gpt-oss-120b,,,Histogram of time spent in PREFILL phase for request.,0.3=999;0.5=1110;0.8=1131;1.0=1147;1.5=1160;2.0=1165;2.5=1179;5.0=1229;10.0=1275;15.0=1275;20.0=1275;30.0=1275;40.0=1275;50.0=1275;60.0=1275;120.0=1275;240.0=1275;480.0=1275;960.0=1275;1920.0=1275;7680.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_prompt_tokens,tokens,1275,0.9415,27595366.0000,20377.8746,21643.4243,1274.9777,3037.4002,5000.0000,10057.7090,18415.7663,31303.1188,43539.8932,47618.8180,60298.2122,,0,/workspace/models/gpt-oss-120b,,,Number of prefill tokens processed.,1.0=0;2.0=0;5.0=0;10.0=0;20.0=0;50.0=0;100.0=0;200.0=0;500.0=0;1000.0=0;2000.0=38;5000.0=121;10000.0=293;20000.0=673;50000.0=1228;100000.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_queue_time_seconds,seconds,1275,0.9415,130.1950,0.0961,0.1021,0.0000,0.0000,0.0000,0.0001,0.0012,0.0107,0.0165,0.0184,3.6731,,0,/workspace/models/gpt-oss-120b,,,Histogram of time spent in WAITING phase for request.,0.3=1229;0.5=1234;0.8=1237;1.0=1237;1.5=1249;2.0=1251;2.5=1256;5.0=1265;10.0=1275;15.0=1275;20.0=1275;30.0=1275;40.0=1275;50.0=1275;60.0=1275;120.0=1275;240.0=1275;480.0=1275;960.0=1275;1920.0=1275;7680.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_time_per_output_token_seconds,seconds,1275,0.9415,67.6007,0.0499,0.0530,0.0250,0.0252,0.0264,0.0301,0.0371,0.0459,0.1070,0.1760,0.2735,,0,/workspace/models/gpt-oss-120b,,,Histogram of time_per_output_token_seconds per request.,0.01=0;0.025=11;0.05=1073;0.075=1114;0.1=1139;0.15=1183;0.2=1228;0.3=1269;0.4=1274;0.5=1275;0.75=1275;1.0=1275;2.5=1275;5.0=1275;7.5=1275;10.0=1275;20.0=1275;40.0=1275;80.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:time_to_first_token_seconds,seconds,1275,0.9415,978.0340,0.7222,0.7671,0.0936,0.1057,0.1183,0.1561,0.2157,0.3262,1.3554,4.9010,9.3098,,0,/workspace/models/gpt-oss-120b,,,Histogram of time to first token in seconds.,0.001=0;0.005=0;0.01=0;0.02=0;0.04=0;0.06=0;0.08=2;0.1=26;0.25=815;0.5=1102;0.75=1119;1.0=1137;2.5=1166;5.0=1212;7.5=1248;10.0=1266;20.0=1275;40.0=1275;80.0=1275;160.0=1275;640.0=1275;2560.0=1275;+Inf=1275
+localhost:8000,histogram,vllm:request_render_duration_seconds,seconds,1275,0.9415,28.3353,0.0209,0.0222,0.0024,0.0043,0.0062,0.0109,0.0193,0.0304,0.0431,0.0479,0.0728,chat,,/workspace/models/gpt-oss-120b,,,"Time spent rendering a request, including chat templating, tokenization, and multimodal preprocessing.",0.0001=0;0.00025=0;0.0005=0;0.001=0;0.0025=15;0.005=76;0.01=254;0.025=811;0.05=1218;0.1=1274;0.25=1275;0.5=1275;1.0=1275;2.5=1275;5.0=1275;10.0=1275;+Inf=1275
+
+Endpoint,Metric,Key,Value,Description
+localhost:8000,python_info,implementation,CPython,Python platform information
+localhost:8000,python_info,major,3,Python platform information
+localhost:8000,python_info,minor,12,Python platform information
+localhost:8000,python_info,patchlevel,3,Python platform information
+localhost:8000,python_info,version,3.12.3,Python platform information
+localhost:8000,vllm:cache_config_info,_block_size_resolved,True,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,_extensible_kv_cache_resolved,True,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,block_size,64,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,cache_dtype,int4_per_token_head,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,cache_hit_alignment_tokens,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,effective_attention_block_size,64,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,enable_extensible_kv_cache,True,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,enable_mamba_shared_prefix_checkpoint,False,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,enable_prefix_caching,True,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,engine,0,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,gpu_memory_utilization,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,hash_block_size,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,is_attention_free,False,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,kv_cache_dtype_skip_layers,[],Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,kv_cache_layout,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,kv_cache_max_concurrency,5.8305158214130905,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,kv_cache_memory_bytes,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,kv_cache_size_tokens,764217,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,kv_offloading_backend,native,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,kv_offloading_size,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,kv_sharing_fast_prefill,False,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,mamba_block_size,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,mamba_cache_dtype,auto,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,mamba_page_size_padded,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,mamba_ssm_cache_dtype,auto,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,num_cpu_blocks,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,num_gpu_blocks,13451,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,num_gpu_blocks_override,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,prefix_cache_retention_interval,0,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,prefix_caching_hash_algo,sha256,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,prefix_match_unit,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,replayssm_buffer_len,16,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,skip_page_size_padded,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,sliding_window,None,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,swa_bounded_replay,True,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,use_kda_recoverssm,False,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,use_replayssm,False,Information of the LLMEngine CacheConfig
+localhost:8000,vllm:cache_config_info,user_specified_block_size,False,Information of the LLMEngine CacheConfig

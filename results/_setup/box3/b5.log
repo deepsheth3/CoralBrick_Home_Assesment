@@ -1,0 +1,9 @@
+results/20261222-0919-vllm-kvladder-k6v4-probe3: K6V4 tables lines 36, read lines 36, errors 0, GPU KV cache size: 764,217 tokens
+probe done 09:21 decode_92K=96.9
+results/20261222-0921-vllm-kvladder-k6v4-recall: K6V4 tables lines 36, read lines 36, errors 0, GPU KV cache size: 764,217 tokens
+recall done 09:27
+results/20261222-0927-vllm-kvladder-k6v4-humaneval: K6V4 tables lines 36, read lines 36, errors 0, GPU KV cache size: 764,217 tokens
+humaneval done 09:32
+accuracy: recall 29/40 humaneval_base 146
+results/20261222-0932-vllm-k6v4-workloadA-c16: K6V4 tables lines 36, read lines 36, errors 0, GPU KV cache size: 764,217 tokens
+c16 done 09:54 results/20261222-0932-vllm-k6v4-workloadA-c16

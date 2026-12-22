@@ -1,0 +1,26 @@
+B5 ended 09:54
+results/20261222-0919-vllm-kvladder-k6v4-probe3: K6V4 tables lines 36, read lines 36, errors 0, GPU KV cache size: 764,217 tokens
+probe done 09:21 decode_92K=96.9
+results/20261222-0921-vllm-kvladder-k6v4-recall: K6V4 tables lines 36, read lines 36, errors 0, GPU KV cache size: 764,217 tokens
+recall done 09:27
+results/20261222-0927-vllm-kvladder-k6v4-humaneval: K6V4 tables lines 36, read lines 36, errors 0, GPU KV cache size: 764,217 tokens
+humaneval done 09:32
+accuracy: recall 29/40 humaneval_base 146
+results/20261222-0932-vllm-k6v4-workloadA-c16: K6V4 tables lines 36, read lines 36, errors 0, GPU KV cache size: 764,217 tokens
+c16 done 09:54 results/20261222-0932-vllm-k6v4-workloadA-c16
+/workspace/takehome/patches/int4_per_token_head.py.orig: OK
+int4_per_token_head k6v4 build sha256 OK
+/workspace/takehome/patches/triton_attn.py.orig: OK
+triton_attn k6v4 build sha256 OK
+lm5_k6v4.py: OK
+lm5_decode_v2.py: OK
+installed K6V4 build (active only with OMNI_KV_K6V4=1)
+triton_attn 3D build sha256 OK
+installed K6V4 + 3D-threshold build (threshold change active only with OMNI_KV_LM5 + OMNI_KV_LM5_V2=1 or OMNI_KV_K6V4=1)
+| 24 x 40K decode | 3D vs 2D max abs diff / max |2D| | 2D ms | 3D ms | speed-up |
+|---|---|---|---|---|
+| 5-bit v2 | 5.35e-03 | 2.371 | 1.209 | 1.96x |
+| K6V4 | 5.38e-03 | 2.433 | 1.156 | 2.10x |
+codec: K6V4 (recall 29, base 146)
+results/20261222-0954-vllm-k6v4-3d-workloadA-c24: 3D threshold line: 2; GPU KV cache size: 764,217 tokens; errors 0
+c24 done 10:19 results/20261222-0954-vllm-k6v4-3d-workloadA-c24
