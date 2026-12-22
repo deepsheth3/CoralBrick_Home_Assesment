@@ -14,8 +14,10 @@ $EP/python -I $T/scripts/humaneval_extract.py "humaneval_${L}_raw.jsonl" "humane
 $EP/evalplus.sanitize --samples "humaneval_$L.jsonl" > "sanitize_$L.log" 2>&1
 $EP/evalplus.evaluate humaneval --samples "humaneval_$L-sanitized.jsonl" --parallel 32 > "eval_$L.log" 2>&1
 cd /tmp
+if [ -z "${SKIP_LC:-}" ]; then   # SKIP_LC=1: HumanEval+ only (codec study G/H, user 2026-12-21)
 $BP -I $T/scripts/longctx.py run "$PORT" $M $T/configs/accuracy_longctx_turns.tsv "$OUT/longctx_$L.jsonl" > "$OUT/longctx_$L.log" 2>&1
 $BP -I $T/scripts/longctx.py cmp $REF/longctx_bf16_run1.jsonl "$OUT/longctx_$L.jsonl" $M 2>/dev/null > "$OUT/longctx_bf16run1_vs_$L.json"
+fi
 python3 - "$OUT" "$L" "$REF" <<'EOF'
 import json, sys
 out, L, ref = sys.argv[1:4]
@@ -27,9 +29,10 @@ def passes(p):
 b1, p1 = passes(f"{ref}/humaneval_bf16_run1-sanitized_eval_results.json")
 b2, p2 = passes(f"{ref}/humaneval_bf16_run2-sanitized_eval_results.json")
 b, p = passes(f"{out}/humaneval_{L}-sanitized_eval_results.json")
-lc = json.load(open(f"{out}/longctx_bf16run1_vs_{L}.json"))
+import os
+lc = json.load(open(f"{out}/longctx_bf16run1_vs_{L}.json")) if os.path.exists(f"{out}/longctx_bf16run1_vs_{L}.json") else None
 dec = {}
-for r in map(json.loads, open(f"{out}/longctx_{L}.jsonl")):
+for r in (map(json.loads, open(f"{out}/longctx_{L}.jsonl")) if os.path.exists(f"{out}/longctx_{L}.jsonl") else []):
     k = "20-32K" if r["prompt_tokens"] < 32000 else ("32-64K" if r["prompt_tokens"] < 64000 else "64-120K")
     dec.setdefault(k, []).append(r["decode_tok_s"])
 import statistics as st

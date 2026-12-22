@@ -659,3 +659,19 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   "most" = more than half recovered: HumanEval+ base >= 141 and recall v2 >= 23/40. Capacity cost < 15%: KV tokens
   >= 0.85 x 934,037 = 793,931. Codec-study thresholds also reported: PASS = base >= 146 and recall >= 28; FAIL = base <= 140
   or recall <= 22.
+
+### 2026-12-22 00:59 UTC: Run F stopped by the user (folder suffix -ABORTED-by-user); moves to after the 17:40 report
+- Before stopping, its log showed 32 layers TRITON_ATTN [kv_cache=int4_per_token_head] + 4 layers FLASH_ATTN (BF16) as intended;
+  KV capacity had not been printed yet. Patch re-applied (diff identical). Scoring from here: HumanEval+ and recall v2 only.
+
+### 2026-12-22 01:00-01:02 UTC: Offline: per-vector scale switch + lm5/lm6 (results/omni_sweep/lm56_summary.md, scripts/omni/fit_lm56.py)
+- Scale switch (fix, not in the repo): each rotated vector divided by its RMS (fp16, +0.25 bits/elem) before the codebook lookup;
+  codebooks fitted per layer on the normalized values. Per-layer (layer, K/V, head) codebooks, no QJL, no protection.
+- lm5 5.00 bits: key IP 0.0458, value MSE 0.0029, score 0.0500. lm5_scale 5.25: 0.0433 / 0.0024 / 0.0461.
+  lm6 6.00: 0.0248 / 0.0010 / 0.0279. lm6_scale 6.25: 0.0231 / 0.0007 / 0.0251.
+  References: omni_best 5.33 bits 0.0714 / 0.0097 / 0.0821; int4_uniform 4.50 bits 0.0815 / 0.0083 / 0.0862.
+- Run G = lm5_scale (lower 5-bit score); run H (only if G does not pass) = lm6_scale.
+
+### Run G hypothesis (logged before the run): lm5_scale, no protected layers, no QJL
+- Config results/omni_sweep/cfg_lm5_scale.json; 5.25 bits/elem -> computed capacity 16/5.25 = 3.05x BF16.
+- Hypothesis: PASS (HumanEval+ base >= 146 and recall v2 >= 28/40). FAIL = base <= 140 or recall <= 22; otherwise PARTIAL.

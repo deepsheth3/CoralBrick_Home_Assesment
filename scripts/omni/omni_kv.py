@@ -69,6 +69,7 @@ def consts(device, n_kv_heads):
             c["qjl"] = {"none": (False, False), "keys": (True, False), "values": (False, True), "both": (True, True)}[cfg["qjl"]]
             c["outlier"] = bool(cfg.get("outlier", False))
             c["protect"] = set(cfg.get("protect", []))
+            c["scale"] = bool(cfg.get("scale", False))
         _C[key] = c
     return _C[key]
 
@@ -87,13 +88,21 @@ def int4_uniform(x, c):
     return (((q - zp) * scale_eff) @ c["Hu"] * c["d1"] / D).to(x.dtype)
 
 
-def omni_codec(x, H, cb, bounds, G, with_qjl):
-    """Pure codec on x (T, Hk, D) float32 with per-head codebooks cb (Hk, C) -> reconstruction (T, Hk, D) float32."""
+def omni_codec(x, H, cb, bounds, G, with_qjl, scale=False):
+    """Pure codec on x (T, Hk, D) float32 with per-head codebooks cb (Hk, C) -> reconstruction (T, Hk, D) float32.
+    scale=True (fix switch, not in the repo): each rotated vector is divided by its RMS (stored as fp16, +16 bits per vector)
+    before the codebook lookup and multiplied back after; codebooks are then fitted on the normalized values."""
     T, Hk, _ = x.shape
     y = x @ H
+    if scale:
+        rms = y.pow(2).mean(-1, keepdim=True).sqrt().clamp(min=1e-6).half().float()   # fp16-stored per-vector scale
+        y = y / rms
     yh = y.transpose(0, 1).reshape(Hk, T * D)
     idx = torch.searchsorted(bounds, yh)
     dq = torch.gather(cb, 1, idx).reshape(Hk, T, D)
+    if scale:
+        dq = dq * rms.transpose(0, 1)
+        yh = (y * rms).transpose(0, 1).reshape(Hk, T * D)   # residual (QJL) in the unnormalized rotated space
     if with_qjl:
         e = yh.reshape(Hk, T, D) - dq
         norm = e.norm(dim=-1, keepdim=True)
@@ -106,7 +115,7 @@ def omni(x, c, layer, role):
     if layer in c["protect"]:
         return x
     xf = x.float()
-    xh = omni_codec(xf, c["H"], c["cb"][layer, role], c["bounds"][layer, role], c["G"], c["qjl"][role])
+    xh = omni_codec(xf, c["H"], c["cb"][layer, role], c["bounds"][layer, role], c["G"], c["qjl"][role], c["scale"])
     if c["outlier"]:
         keep = xf.norm(dim=-1, keepdim=True) > c["thr"][layer, role]
         xh = torch.where(keep, xf, xh)
