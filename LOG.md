@@ -1244,3 +1244,80 @@ user's decision.
 - 06:10:02 UTC: box 3 dropped the connection during the Workload A upload ("Connection closed by remote host"); SSH refused
   06:10-06:14 UTC (8 tries). Cause not visible from here. Nothing was running on the GPU (no server started; steps 5-7 not
   begun). Everything measured on box 3 is already on the Mac (results/lm5_v2/gpu_v2.log, gpu_v2_s2.log, v2_entry.log).
+
+### 2026-12-22 06:16-06:40 UTC: Box 3 resumed (same disk; container restarted 06:16:27)
+- Re-checked by sha256: saved originals (4/4 OK); installed v2 build int4_per_token_head 633cc312, triton_attn bbedc59d,
+  lm5_decode_v2 9771d8d3; measured-build triton_reshape_and_cache_flash 3779851e, triton_unified_attention b809022; original
+  flash_attn 2bddc72b; capture.pt 78b43415; model 26 files / 65,276,859,410 bytes. Nothing needed rebuilding.
+- bench and evalplus venvs: both installs had finished (EXIT=0) before the outage (a redundant re-run also ended EXIT=0).
+- Workload A: the resumed Mac upload ran at ~0.3 MB/s (176 MB in 10 min, ~2 h for 2.2 GB); stopped and replaced by the box-2
+  method: rebuild on the box (scripts/build_workload_a.py, pinned dataset revision) and verify against the repo's records
+  (configs/workload_a_sessions.sha256 via normalize_verify.py, workload_a_sessions.tsv, workload_a_order.tsv), then rebuild
+  recall prompts v2 and check configs/recall_prompts.sha256 (7dcc0d0e...). Script: /workspace/rebuild_box3.sh.
+- FlashAttention v3 reference on box 3 (scripts/lm5/fa_ref.py, synthetic 64K, same shapes): prefill read 8192 q x 64K 16.048 ms
+  (box 2: 16.675), decode read 1 q x 64K 0.095 ms (box 2: 0.100): box 3 is 4-5% faster on FlashAttention, but 18% faster on the
+  measured LM5 kernel (0.897 vs 1.091 ms): the box difference is not uniform across kernels.
+- Predictions for steps 6-7 (before any run), v2 bf16 levels: recall v2 24-30/40 (measured LM5 28/40; v2's output is 8.7% /
+  2.2% from the measured kernel's in prefill / decode on max error); HumanEval+ base 141-147 (measured LM5 144). c=16: TTFT p90
+  <= 2 s (measured LM5 1.19 s), ITL p90 40-55 ms (measured LM5 73.7 ms; the decode read is 2.3x faster at 16 x 40K, the rest of
+  the step is not), so the 25 ms ITL target is still missed; requests completed and goodput well above measured LM5's 888 /
+  0.086 req/s, below FP8's 1,511 / 0.785 (box 2).
+- 06:27:39-06:32:34 UTC: rebuild verified (/workspace/rebuild_box3.log): 306 kept / 4 dropped; manifest identical to
+  configs/workload_a_sessions.tsv; sha256 match 306/306, mismatch 0, missing 0, extra 0; order identical to
+  configs/workload_a_order.tsv (seed 20261221); 40 recall prompts, recall_prompts_v2.jsonl sha256 OK (7dcc0d0e); needles identical
+  to configs/longctx_recall_needles_v2.tsv.
+- 06:31 UTC: steps 5-7 chained with the gates in scripts/lm5/v2/chain_v2.sh (waits for a clean rebuild; probe; stop if decode at
+  the 92K prompt < 70 tok/s; recall v2 then HumanEval+ on fresh servers; stop if base <= 140 or recall <= 22; c=16 20 min).
+
+### 2026-12-22 06:32-06:37 UTC: Step 5, 3-prompt probe, v2 bf16 levels (results/20261222-0632-vllm-kvladder-lm5v2-bf16-probe3/)
+- Server: 36 layers TRITON_ATTN [kv_cache=int4_per_token_head]; 36/36 "OMNI_KV_LM5_V2 read path first run" lines (variant
+  LOAD 1 / TABLE 0 / DOT_BF16 1, decode tile 64 / 4 warps with the metadata's 16 segments, prefill tile 64 / 4 warps, BLOCK_M
+  128); 0 fallback lines; 0 errors. Startup 236 s. KV capacity 764,217 tokens, NOT 766,887: -2,670 (-0.35%); available KV
+  memory 14.05 GiB (box 2: 14.06 GiB). Box (startup free memory) or v2 warm-up memory; not separable without a measured-build
+  start on this box (not run: no repeats).
+| run | TTFT 25.8K / 52.4K / 92.1K (s) | decode (tok/s) |
+|---|---|---|
+| box 2, measured LM5 BLOCK_M 128 (20261222-0427) | 10.45* / 12.41 / 37.72 | 89 / 62 / 43 |
+| box 3, v2 bf16 levels | 4.54 / 8.63 / 16.39 | 129 / 114 / 97 |
+  *includes the one-time compile of the new tile. Different boxes: the measured kernel reads 0.897 ms on box 3 vs 1.091 ms on
+  box 2 (FlashAttention 0.095 vs 0.100 ms), so part of the gain is the box.
+- Verdicts: v2 on all 36 layers, no fallback: confirmed. KV 766,887: not confirmed (764,217). Decode predicted 140-170 /
+  100-120 / 70-85: 26K below the range, 52K inside, 92K above. TTFT predicted 0.5-0.6x box 2 at 52K / 92K: 0.70x / 0.43x.
+- Gate (decode at the 92K prompt >= 70 tok/s): PASSED (97.3). Recall v2 started 06:37.
+
+### 2026-12-22 ~06:45-07:10 UTC (Mac only, chain untouched): session-3 preparation
+1. Breakdown benchmark (scripts/lm5/v2/gpu_v2_s3.py part A; NOT RUN): the v2 read call at 1 x 64K and 16 x 40K decode, server
+   configuration (bf16 levels, tile 64 / 4 warps, 16 segments): q.float(), single_rht(q), .to(bf16), attention kernel alone,
+   reduce_segments alone (new `parts` option of lm5_v2_attention), out.float(), inverse single_rht, / rht_norm, cast + copy_;
+   plus the whole entry call and the sum of parts. Same timing method as gpu_v2.py.
+2. ROT=1 variant (repo lm5_decode_v2.py; the installed copy used by the running chain is unchanged): q tile ->
+   bf16((q x d) @ H) and output accumulator -> (acc @ H) x d / 64 inside the kernel (exact fp32 dots, input_precision="ieee";
+   applied before the store, so it also commutes with the 3D segment reduce). CPU interpreter (test_v2_rot_cpu.py,
+   results/lm5_v2/test_v2_rot_cpu.log), ROT=1 vs the existing v2 path with the rotations done outside, fp32 dot, LOAD 1,
+   TABLE 0 and 2, layers 0 and 1, decode (4 segments) and prefill:
+   - inputs whose rotation is exact in any order ({-1,0,1}/8): max abs err / max |ref| <= 4.3e-7: both rotations correct;
+   - real q: first 1.0-3.5%. Cause found: the interpreter TRUNCATES fp32 -> bf16 casts (interpreter_bf16_cast.log: 48% of
+     values differ from round-to-nearest-even, 0% from truncation); GPU Triton rounds to nearest even. With the reference
+     q_rot truncated the same way: <= 3.6e-7. VERIFIED on CPU: rotation math, placement, 3D reduce compatibility.
+   - NOT verified on CPU: GPU rounding of the in-kernel q_rot (round-to-nearest-even of an fp32 ieee dot) against vLLM's
+     hadacore path; given the measured sensitivity of this attention to q_rot rounding (4-17% max on diag), ROT=1 vs the entry
+     point may differ by several % max on GPU. Measured in gpu_v2_s3.py part B1 (vs entry and vs own math).
+   - Prediction (GPU time): the entry call's rotation / cast / copy launches (~6 small kernels) cost ~0.04-0.06 ms per call;
+     ROT=1 adds two 16x64x64 fp32 dots per program (negligible). So ROT=1 = kernel + reduce + < 0.005 ms, saving ~0.04-0.06 ms
+     per layer-call at both shapes (~0.39 -> ~0.34 ms at 1 x 64K; ~1.06 -> ~1.0 ms at 16 x 40K), i.e. ~1.5-2 ms per decode
+     step over 36 layers.
+3. Attention mass (scripts/lm5/v2/attn_mass_cpu.py, results/lm5_v2/attn_mass.md; CPU, exact fp32, original K/V, no sinks):
+   | layer | (query, 64-key tile) pairs with max p < 1e-4 | < 1e-3 | skip < 1e-4: row rel err mean / p99 / max | skip < 1e-3 |
+   |---|---|---|---|---|
+   | 1 | 52.8% | 67.0% | 0.08% / 0.43% / 1.0% | 1.0% / 5.1% / 11.2% |
+   | 16 (window 128: 2 tiles) | 0.2% | 0.5% | ~0 / 0 / 0.02% | ~0 / 0 / 0.27% |
+   | 21 | 15.6% | 44.9% | 0.09% / 0.50% / 1.5% | 2.4% / 8.8% / 15.8% |
+   | 35 | 38.0% | 59.9% | 0.14% / 0.51% / 1.2% | 1.8% / 6.7% / 21.6% |
+   Limits: capture.pt holds randomly sampled keys and queries (256 keys / 32 queries per prefill step, across prompts and
+   positions), so a "tile" is 64 random keys: this measures score concentration, not real tile locality (recent tokens,
+   sinks, needles cluster in real contexts); no causal mask; sinks not included (they would push more tiles under the
+   thresholds). Reading: at 1e-4, 16-53% of value-tile reads on full layers could be skipped at ~0.1% mean / ~1.5% worst row
+   error; 1e-3 is too lossy (up to 22% worst row). Needs a real-context measurement before building anything.
+4. One GPU script for 1 and 2: scripts/lm5/v2/run_v2_s3.sh -> results/lm5_v2/gpu_v2_s3.log (refuses to start if the GPU is in
+   use; to run after the chain and any FP8 baseline). No model load. Estimated 3-4 GPU minutes (compiles for ROT=1 and the
+   parts, 4 layers of accuracy, two cache fills incl. 16 x 40K, ~20 timed items x 100 calls).

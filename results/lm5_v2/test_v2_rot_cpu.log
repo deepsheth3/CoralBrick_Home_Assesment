@@ -1,0 +1,17 @@
+layer 0 3D decode TABLE=0 q=real: ROT=1 vs outside rotations, max abs err / max|ref| = 2.26e-07; bf16(q_rot) elements differing between matmul and butterfly order: 49.30%
+layer 0 3D decode TABLE=2 q=real: ROT=1 vs outside rotations, max abs err / max|ref| = 1.70e-07; bf16(q_rot) elements differing between matmul and butterfly order: 49.30%
+layer 0 3D decode TABLE=0 q=exact: ROT=1 vs outside rotations, max abs err / max|ref| = 2.09e-07; bf16(q_rot) elements differing between matmul and butterfly order: 0.00%
+layer 0 3D decode TABLE=2 q=exact: ROT=1 vs outside rotations, max abs err / max|ref| = 2.09e-07; bf16(q_rot) elements differing between matmul and butterfly order: 0.00%
+layer 0 2D prefill TABLE=0 q=real: ROT=1 vs outside rotations, max abs err / max|ref| = 3.12e-07; bf16(q_rot) elements differing between matmul and butterfly order: 49.39%
+layer 0 2D prefill TABLE=2 q=real: ROT=1 vs outside rotations, max abs err / max|ref| = 2.73e-07; bf16(q_rot) elements differing between matmul and butterfly order: 49.39%
+layer 0 2D prefill TABLE=0 q=exact: ROT=1 vs outside rotations, max abs err / max|ref| = 4.27e-07; bf16(q_rot) elements differing between matmul and butterfly order: 0.00%
+layer 0 2D prefill TABLE=2 q=exact: ROT=1 vs outside rotations, max abs err / max|ref| = 2.44e-07; bf16(q_rot) elements differing between matmul and butterfly order: 0.00%
+layer 1 3D decode TABLE=0 q=real: ROT=1 vs outside rotations, max abs err / max|ref| = 2.07e-07; bf16(q_rot) elements differing between matmul and butterfly order: 49.21%
+layer 1 3D decode TABLE=2 q=real: ROT=1 vs outside rotations, max abs err / max|ref| = 2.75e-07; bf16(q_rot) elements differing between matmul and butterfly order: 49.21%
+layer 1 3D decode TABLE=0 q=exact: ROT=1 vs outside rotations, max abs err / max|ref| = 1.71e-07; bf16(q_rot) elements differing between matmul and butterfly order: 0.00%
+layer 1 3D decode TABLE=2 q=exact: ROT=1 vs outside rotations, max abs err / max|ref| = 1.71e-07; bf16(q_rot) elements differing between matmul and butterfly order: 0.00%
+layer 1 2D prefill TABLE=0 q=real: ROT=1 vs outside rotations, max abs err / max|ref| = 2.18e-07; bf16(q_rot) elements differing between matmul and butterfly order: 49.67%
+layer 1 2D prefill TABLE=2 q=real: ROT=1 vs outside rotations, max abs err / max|ref| = 3.64e-07; bf16(q_rot) elements differing between matmul and butterfly order: 49.67%
+layer 1 2D prefill TABLE=0 q=exact: ROT=1 vs outside rotations, max abs err / max|ref| = 2.92e-07; bf16(q_rot) elements differing between matmul and butterfly order: 0.00%
+layer 1 2D prefill TABLE=2 q=exact: ROT=1 vs outside rotations, max abs err / max|ref| = 3.24e-07; bf16(q_rot) elements differing between matmul and butterfly order: 0.00%
+WORST: {'3D decode TABLE=0 q=real': '2.26e-07', '3D decode TABLE=2 q=real': '2.75e-07', '3D decode TABLE=0 q=exact': '2.09e-07', '3D decode TABLE=2 q=exact': '2.09e-07', '2D prefill TABLE=0 q=real': '3.12e-07', '2D prefill TABLE=2 q=real': '3.64e-07', '2D prefill TABLE=0 q=exact': '4.27e-07', '2D prefill TABLE=2 q=exact': '3.24e-07'}

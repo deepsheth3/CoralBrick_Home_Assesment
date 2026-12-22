@@ -16,6 +16,10 @@ Changes vs the measured _attn_packed(LM5=True):
             TABLE=2: fp32 levels (as the measured kernel), one gather per value.
   A4 dots: DOT_BF16=1: bf16 operands into tl.dot (fp32 accumulate); DOT_BF16=0: fp32 operands (tf32), as the stock path.
   A5 knobs: num_segments (3D split), tile_size, num_warps.
+  ROT=1: both rotations inside the kernel (vLLM single_rht = H x (D x), H the 64x64 Sylvester Hadamard): q tile ->
+     bf16((q x d) @ H) as vLLM's rotate-then-cast, output accumulator -> (acc @ H) x d / 64 before it is stored (linear,
+     so it also commutes with the 3D segment reduce). Exact fp32 dots (input_precision="ieee") for both. The caller then
+     passes original-space q and gets original-space output (softmax_scale still divided by 64).
 One full [TILE, 64] K and V tile per step (no even/odd split streams).
 """
 from __future__ import annotations
@@ -107,6 +111,8 @@ def _attn_lm5_v2(
     v_pair_ptr,
     k_tab32_ptr,  # fp32 [num_kv_heads, 32]
     v_tab32_ptr,
+    rot_d_ptr,  # fp32 [64] RHT signs (ROT=1)
+    rot_h_ptr,  # fp32 [64, 64] Sylvester Hadamard (ROT=1)
     sink_ptr,
     block_tables_ptr,
     seq_lens_ptr,
@@ -144,6 +150,7 @@ def _attn_lm5_v2(
     LOAD: tl.constexpr,
     TABLE: tl.constexpr,
     DOT_BF16: tl.constexpr,
+    ROT: tl.constexpr,
 ):
     q_block_global_idx = tl.program_id(0)
     kv_head_idx = tl.program_id(1)
@@ -175,6 +182,10 @@ def _attn_lm5_v2(
         + offs_d[None, :],
         mask=q_mask, other=0.0,
     )
+    if ROT:
+        rot_d = tl.load(rot_d_ptr + offs_d)
+        rot_h = tl.load(rot_h_ptr + offs_d[:, None] * HEAD_SIZE + offs_d[None, :])
+        Q = tl.dot(Q.to(tl.float32) * rot_d[None, :], rot_h, input_precision="ieee").to(tl.bfloat16)
     if DOT_BF16:
         Q = Q.to(tl.bfloat16)
     else:
@@ -234,6 +245,8 @@ def _attn_lm5_v2(
             acc += tl.dot(P_v, V.to(tl.float32))
 
     out_mask = query_mask_0[:, None] & query_mask_1[:, None]
+    if ROT:
+        acc = tl.dot(acc, rot_h, input_precision="ieee") * (rot_d[None, :] / HEAD_SIZE)
     if IS_3D:
         segm_base = (
             query_offset_0[:, None].to(tl.int64) * (num_query_heads * NUM_SEGMENTS_PER_SEQ * HEAD_SIZE)
@@ -252,11 +265,13 @@ def _attn_lm5_v2(
 def lm5_v2_attention(
     q_rot, k_cache, v_cache, out, *, cu_seqlens_q, max_seqlen_q, seqused_k, softmax_scale, window_size, block_table,
     sinks, k_scale_cache, v_scale_cache, tables, segm=None, num_segments=16, tile_size=None, num_warps=4,
-    LOAD=1, TABLE=1, DOT_BF16=1, block_m=None,
+    LOAD=1, TABLE=1, DOT_BF16=1, block_m=None, rot=None, parts=("kernel", "reduce"),
 ):
     """Rotated-space attention over the LM5 cache. softmax_scale must already be divided by 64 (rht_norm).
     tables = lm5_v2_tables(levels). segm = (output, max, expsum) buffers sized for num_segments -> 3D (decode) path;
-    None -> 2D. Returns nothing; writes `out` (rotated space)."""
+    None -> 2D. Returns nothing; writes `out` (rotated space).
+    rot = (signs fp32 [64], Hadamard fp32 [64, 64]): rotations in the kernel; q_rot and out are then in the original space.
+    parts: which launches to run ("kernel", "reduce"); for timing breakdowns only."""
     single, pair, tab32 = tables
     num_seqs = seqused_k.shape[0]
     nqh, hs = q_rot.shape[1], q_rot.shape[2]
@@ -275,9 +290,11 @@ def lm5_v2_attention(
     use_3d = segm is not None and max_seqlen_q == 1
     grid = (q_rot.shape[0] // BLOCK_Q + num_seqs, nkv, num_segments if use_3d else 1)
     so, sm, se = segm if use_3d else (out, out, out)
-    _attn_lm5_v2[grid](
+    rd, rh = rot if rot is not None else (out, out)
+    if "kernel" in parts:
+      _attn_lm5_v2[grid](
         out, so, sm, se, q_rot, k_cache, v_cache, k_scale_cache, v_scale_cache,
-        single[0], single[1], pair[0], pair[1], tab32[0], tab32[1], sinks if sinks is not None else out, block_table, seqused_k,
+        single[0], single[1], pair[0], pair[1], tab32[0], tab32[1], rd, rh, sinks if sinks is not None else out, block_table, seqused_k,
         cu_seqlens_q, softmax_scale,
         num_query_heads=nqh, num_queries_per_kv=qpk, block_table_stride=block_table.stride(0),
         query_stride_0=q_rot.stride(0), query_stride_1=q_rot.stride(1),
@@ -291,9 +308,9 @@ def lm5_v2_attention(
         num_seqs=num_seqs, BLOCK_SIZE=k_cache.shape[1], TILE_SIZE=tile_size, HEAD_SIZE=hs, BLOCK_Q=BLOCK_Q,
         BLOCK_M=BLOCK_M, USE_SINKS=sinks is not None, SLIDING_WINDOW=window,
         NUM_SEGMENTS_PER_SEQ=num_segments if use_3d else 1, IS_3D=use_3d,
-        LOAD=LOAD, TABLE=TABLE, DOT_BF16=DOT_BF16, num_warps=num_warps,
-    )
-    if use_3d:
+        LOAD=LOAD, TABLE=TABLE, DOT_BF16=DOT_BF16, ROT=rot is not None, num_warps=num_warps,
+      )
+    if use_3d and "reduce" in parts:
         reduce_segments[(q_rot.shape[0], nqh)](
             output_ptr=out, segm_output_ptr=so, segm_max_ptr=sm, segm_expsum_ptr=se, seq_lens_ptr=seqused_k,
             num_seqs=num_seqs, num_query_heads=nqh, out_scale_inv=1.0, output_stride_0=out.stride(0),
