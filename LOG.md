@@ -706,3 +706,16 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 
 ### 2026-12-22 01:21 UTC: Codec study report table: results/omni_report.md (scripts/omni/report_table.py) + results/omni_sweep/per_layer.md
 - 01:21 UTC: original vllm flash_attn.py restored after the codec study; sha256 2bddc72b371695098a67836f1746264dca1a4cc50c74ba87fe1a6e6e43d38427 verified OK (0 OMNI references). site-packages/omni_kv.py left in place (not imported when the hook is absent). Run F (real int4 + skip 21 16 19 25) starting on the stock file.
+
+### 2026-12-22 01:21-01:52 UTC: Run F: REAL int4_per_token_head + skip layers 21 16 19 25 (results/20261222-0121-vllm-kvladder-int4-skip4/)
+- Stock vLLM file (original flash_attn.py, sha256 verified). Flags: --kv-cache-dtype int4_per_token_head
+  --kv-cache-dtype-skip-layers 21 16 19 25. Startup 167 s: 32 layers TRITON_ATTN [kv_cache=int4_per_token_head], 4 layers
+  FLASH_ATTN (BF16), as intended.
+- (a) Scale: measured KV 225,679 tokens (72,832 blocks, 8.89 GiB) = 0.88x BF16, vs 934,037 for plain int4 (-76%).
+  Computed from bits ((32 x 4.5 + 4 x 16) / 36 = 5.78 bits/elem) it would be 2.77x. Cause of the collapse not determined.
+- (b) Accuracy: HumanEval+ 141 / 132 (BF16 150, 148 / 140, 136; plain int4 132 / 124). Recall v2 28/40 (plain int4 13/40,
+  BF16 32/40; lost 8, gained 4); by bucket 14/16, 11/14, 3/10; by depth 0.1 5/13, 0.5 5/9, 0.9 18/18.
+- (c) Decode (single request) 136 / 116 / 91 tok/s = 66% / 60% / 51% of BF16. Harmony warnings 2. No errors.
+- Verdict vs its hypothesis: accuracy part confirmed (base 141 >= 141, recall 28 >= 23: most of int4's loss recovered);
+  capacity part falsified (76% capacity loss, not < 15%). Codec-study thresholds: PARTIAL (base 141 between 140 and 146,
+  recall 28 >= 28). Net: worse than FP8 on every axis (0.88x vs 2.00x capacity, lower accuracy, slower decode).

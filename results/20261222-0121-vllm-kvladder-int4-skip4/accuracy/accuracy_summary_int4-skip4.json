@@ -1,0 +1,68 @@
+{
+  "label": "int4-skip4",
+  "humaneval_base": 141,
+  "humaneval_plus": 132,
+  "bf16_base_runs": [
+    150,
+    148
+  ],
+  "bf16_plus_runs": [
+    140,
+    136
+  ],
+  "humaneval_rule_fail": true,
+  "longctx_vs_bf16run1": {
+    "pairs": 40,
+    "exact_match": 1,
+    "exact_match_rate": 0.025,
+    "mismatches": 39,
+    "median_first_divergence_token_in_mismatches": 4,
+    "first_divergence_tokens": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      6,
+      6,
+      7,
+      7,
+      8,
+      9,
+      9,
+      10,
+      12,
+      13,
+      24,
+      51
+    ]
+  },
+  "bf16_noise_floor_exact_match": 0.8,
+  "decode_median_tok_s": {
+    "20-32K": 136.1,
+    "32-64K": 116.45,
+    "64-120K": 90.95
+  }
+}

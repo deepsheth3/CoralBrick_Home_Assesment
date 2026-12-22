@@ -48,6 +48,11 @@ add("FP8 KV + skip sliding_window", "real", 12.0, sw, f"{sw}/accuracy/humaneval_
 i4 = one("*-vllm-kvladder-int4_per_token_head")
 add("int4_per_token_head", "real", 4.5, i4, f"{i4}/accuracy/humaneval_int4_per_token_head-sanitized_eval_results.json",
     f"{i4}/accuracy/recall_int4_per_token_head_v2.json", "4 bits + fp32 scale per 64-element vector")
+f4 = one("*-vllm-kvladder-int4-skip4")
+add("int4_per_token_head + BF16 layers 21/16/19/25 (run F)", "real", (32 * 4.5 + 4 * 16) / 36, f4,
+    f"{f4}/accuracy/humaneval_int4-skip4-sanitized_eval_results.json" if f4 else None,
+    f"{f4}/accuracy/recall_int4-skip4_v2.json" if f4 else None,
+    "mixed int4/BF16 layers: measured capacity collapses (cause not determined)" if f4 else "not run")
 for label, name, bits, note in (("omni-best", "omni_best (per-layer lm4, protect 16/19/21/35)", 5.333, ""),
                                 ("omni-lm5-scale", "lm5 + scale (per-layer, run G)", 5.25, ""),
                                 ("omni-lm6-scale", "lm6 + scale (per-layer, run H)", 6.25, ""),

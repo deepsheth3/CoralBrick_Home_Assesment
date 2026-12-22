@@ -1,4 +1,4 @@
-# KV codec study report (2026-12-22 ~01:21 UTC / 17:21 PST)
+# KV codec study report (2026-12-22 ~01:21 UTC / 17:21 PST; run F row added 01:55 UTC)
 
 | Config | Real / simulated | Bits/elem | Capacity vs BF16: computed (measured) | HumanEval+ base / plus | Recall v2 | Recall by bucket 20-32K / 32-64K / 64-120K | Recall by depth 0.1 / 0.5 / 0.9 | Verdict | Note |
 |---|---|---|---|---|---|---|---|---|---|
@@ -6,6 +6,7 @@
 | FP8 KV | real | 8.00 | 2.00x (2.00x measured) | 149 / 137 | 32/40 | 14/16 / 12/14 / 6/10 | 7/13 / 8/9 / 17/18 | PASS |  |
 | FP8 KV + skip sliding_window | real | 12.00 | 1.33x (1.80x measured) | 148 / 140 | 33/40 | 11/16 / 13/14 / 9/10 | 9/13 / 7/9 / 17/18 | PASS | bits = 18 layers x 16 + 18 x 8; SWA layers hold only a 128-token window, so capacity is higher than 16/bits |
 | int4_per_token_head | real | 4.50 | 3.56x (3.64x measured) | 132 / 124 | 13/40 | 7/16 / 4/14 / 2/10 | 2/13 / 2/9 / 9/18 | FAIL | 4 bits + fp32 scale per 64-element vector |
+| int4_per_token_head + BF16 layers 21/16/19/25 (run F) | real | 5.78 | 2.77x (0.88x measured) | 141 / 132 | 28/40 | 14/16 / 11/14 / 3/10 | 5/13 / 5/9 / 18/18 | PARTIAL | mixed int4/BF16 layers: measured capacity collapses (cause not determined) |
 | omni_best (per-layer lm4, protect 16/19/21/35) | simulated | 5.33 | 3.00x | 147 / 134 | 20/40 | 11/16 / 7/14 / 2/10 | 3/13 / 3/9 / 14/18 | FAIL |  |
 | lm5 + scale (per-layer, run G) | simulated | 5.25 | 3.05x | 147 / 141 | 31/40 | 14/16 / 11/14 / 6/10 | 9/13 / 5/9 / 17/18 | PASS |  |
 | lm6 + scale (per-layer, run H) | simulated | 6.25 | 2.56x | not run | not run | - | - | - | not run |

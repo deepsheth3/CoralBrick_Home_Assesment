@@ -1,0 +1,1 @@
+omni env: env OMNI_KV_MODE= OMNI_KV_CONFIG= OMNI_KV_DIR=/workspace/omni
