@@ -1,0 +1,160 @@
+--- patches/triton_attn.py.orig	2026-12-21 18:14:17
++++ /private/tmp/claude-501/s/796560903316/scratchpad/v2/triton_attn_k6v4_3dbuild.py	2026-12-22 01:30:13
+@@ -2,6 +2,7 @@
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ """High-Performance Triton-only Attention layer."""
+ 
++import os
+ from dataclasses import dataclass, replace
+ from typing import ClassVar
+ 
+@@ -148,6 +149,28 @@
+                 key=lambda x: abs(x - self.seq_threshold_3D),
+             )
+ 
++        # OMNI_KV_LM5_V2 / OMNI_KV_K6V4: keep decode on the segmented (3D) path up to
++        # OMNI_KV_LM5_3D_MAX_SEQS sequences (default 32); our 2D kernel reads a whole
++        # context per program. Unset switches = the stock threshold above.
++        if (
++            kv_cache_spec.kv_quant_mode == KVQuantMode.INT4_PER_TOKEN_HEAD
++            and os.environ.get("OMNI_KV_LM5")
++            and (
++                os.environ.get("OMNI_KV_LM5_V2") == "1"
++                or os.environ.get("OMNI_KV_K6V4") == "1"
++            )
++        ):
++            want = int(os.environ.get("OMNI_KV_LM5_3D_MAX_SEQS") or 32)
++            if self.decode_cudagraph_enabled:
++                sizes = self.vllm_config.compilation_config.cudagraph_capture_sizes
++                want = min(sizes, key=lambda x: abs(x - want))
++            if want > self.seq_threshold_3D:
++                logger.info(
++                    "OMNI_KV_LM5 3D decode threshold: %d -> %d sequences",
++                    self.seq_threshold_3D, want,
++                )
++                self.seq_threshold_3D = want
++
+         self.num_par_softmax_segments = NUM_PAR_SOFTMAX_SEGMENTS
+         # On SM120, batches whose 16-segment decode grid under-fills the SMs use
+         # 64. This counts requests, not Q blocks, on purpose: for 1..11 verify
+@@ -314,6 +337,10 @@
+         hs_k, hs_v = spec.head_size, spec.head_size_v
+         if mode == KVQuantMode.INT4_PER_TOKEN_HEAD:
+             hs_k, hs_v = hs_k // 2, hs_v // 2
++            if os.environ.get("OMNI_KV_LM5"):  # 5-bit codes: 64 values -> 40 B
++                hs_k, hs_v = hs_k * 5 // 4, hs_v * 5 // 4
++                if os.environ.get("OMNI_KV_K6V4") == "1":  # K 6-bit (48 B), V 4-bit (32 B)
++                    hs_k, hs_v = spec.head_size * 6 // 8, spec.head_size_v * 4 // 8
+         scale_bytes = get_dtype_size(torch.float32)
+         content = (hs_k + hs_v) * get_dtype_size(spec.dtype) + 2 * scale_bytes
+         return replace(spec, state_content_bytes=content)
+@@ -410,7 +437,56 @@
+     # Per-token-head quant: scale views carved from inline head padding.
+     _k_scale_cache: torch.Tensor | None = None
+     _v_scale_cache: torch.Tensor | None = None
++    _lm5_tables: tuple | None = None
++    _lm5_write_logged: bool = False
++
++    def _lm5(self, layer: torch.nn.Module, device: torch.device) -> tuple | None:
++        """OMNI_KV_LM5: this layer's (levels, thresholds), loaded once."""
++        if self._kv_quant_mode != KVQuantMode.INT4_PER_TOKEN_HEAD or not (
++            os.environ.get("OMNI_KV_LM5")
++        ):
++            return None
++        if self._lm5_tables is None and os.environ.get("OMNI_KV_K6V4") == "1":
++            from vllm.model_executor.models.utils import extract_layer_index
++            from vllm.v1.attention.ops.lm5_k6v4 import k6v4_layer_tables
++
++            idx = extract_layer_index(layer.layer_name)
++            tab = k6v4_layer_tables(os.environ["OMNI_KV_LM5"], idx, device)
++            self._lm5_tables = ("k6v4", tab)
++            logger.info(
++                "OMNI_KV_K6V4 tables loaded: layer %d (%s), K levels %s, V levels %s, file %s",
++                idx, layer.layer_name, tuple(tab["k_lv32"].shape), tuple(tab["v_lv32"].shape),
++                os.environ["OMNI_KV_LM5"],
++            )
++        if self._lm5_tables is None:
++            from vllm.model_executor.models.utils import extract_layer_index
++            from vllm.v1.attention.ops.int4_per_token_head import lm5_layer_tables
+ 
++            idx = extract_layer_index(layer.layer_name)
++            self._lm5_tables = lm5_layer_tables(idx, device)
++            logger.info(
++                "OMNI_KV_LM5 tables loaded: layer %d (%s), levels %s, thresholds %s, file %s",
++                idx, layer.layer_name, tuple(self._lm5_tables[0].shape),
++                tuple(self._lm5_tables[1].shape), os.environ["OMNI_KV_LM5"],
++            )
++        return self._lm5_tables
++
++    def _lm5_read(self, layer, device, attn_metadata) -> tuple | None:
++        """Read-path lm5 argument: the measured (levels, thresholds) unless
++        OMNI_KV_LM5_V2=1, then a third element naming the layer and any active
++        feature the v2 kernel does not implement (it then falls back)."""
++        t = self._lm5(layer, device)
++        if t is None or (os.environ.get("OMNI_KV_LM5_V2") != "1" and t[0] != "k6v4"):
++            return t
++        unsupported = []
++        if self.chunk_lookback is not None and self.chunk_lookback >= 0:
++            unsupported.append("chunk_lookback")
++        if getattr(attn_metadata, "rswa_prefix_lens", None) is not None:
++            unsupported.append("R-SWA")
++        if self.use_td:
++            unsupported.append("tensor_descriptors")
++        return t + ({"layer": layer.layer_name, "unsupported": unsupported},)
++
+     def _ensure_scale_caches(self, kv_cache: torch.Tensor) -> None:
+         """Extract per-head scale views from the padded content dimension.
+ 
+@@ -427,6 +503,13 @@
+         """
+         if self._k_scale_cache is not None:
+             return
++        if os.environ.get("OMNI_KV_LM5") and os.environ.get("OMNI_KV_K6V4") == "1" and (
++            self._kv_quant_mode == KVQuantMode.INT4_PER_TOKEN_HEAD
++        ):  # asymmetric entry: K scale at byte 48, V scale at byte 84
++            from vllm.v1.attention.ops.lm5_k6v4 import k6v4_views
++
++            _, _, self._k_scale_cache, self._v_scale_cache = k6v4_views(kv_cache)
++            return
+         from vllm.utils.torch_utils import get_dtype_size
+ 
+         num_blocks, nkv, block_size, content = kv_cache.shape
+@@ -743,6 +826,7 @@
+             kv_quant_mode=self._kv_quant_mode,
+             k_scale_cache=k_scale_cache,
+             v_scale_cache=v_scale_cache,
++            lm5=self._lm5_read(layer, kv_cache.device, attn_metadata),
+             chunk_lookback=self.chunk_lookback,
+             use_td=self.use_td,
+             mm_prefix_clamp_sliding_window=getattr(
+@@ -757,6 +841,13 @@
+     ) -> tuple[torch.Tensor, torch.Tensor]:
+         """Per-token-head K/V cache views (ensures scale caches; FP8 retyped)."""
+         self._ensure_scale_caches(kv_cache)
++        if os.environ.get("OMNI_KV_LM5") and os.environ.get("OMNI_KV_K6V4") == "1" and (
++            self._kv_quant_mode == KVQuantMode.INT4_PER_TOKEN_HEAD
++        ):  # asymmetric entry: K view 52 B, V view 36 B
++            from vllm.v1.attention.ops.lm5_k6v4 import k6v4_views
++
++            key_cache, value_cache, _, _ = k6v4_views(kv_cache)
++            return key_cache, value_cache
+         padded_hs = kv_cache.shape[-1] // 2
+         key_cache, value_cache = kv_cache.transpose(1, 2).split(padded_hs, dim=-1)
+         if self._kv_quant_mode == KVQuantMode.FP8_PER_TOKEN_HEAD:
+@@ -841,7 +932,16 @@
+                 v_scale_cache,
+                 slot_mapping,
+                 kv_quant_mode=self._kv_quant_mode,
++                lm5=self._lm5(layer, kv_cache.device),
+             )
++            if self._lm5_tables is not None and not self._lm5_write_logged:
++                self._lm5_write_logged = True
++                logger.info(
++                    "OMNI_KV_LM5 write kernel first run: layer %s, %d tokens, "
++                    "%d B per (token, kv head) entry (K %d B + V %d B incl. fp32 scale)",
++                    layer.layer_name, key.shape[0], kv_cache.shape[-1],
++                    key_cache.shape[-1], value_cache.shape[-1],
++                )
+             return
+         # For decoder and cross-attention, use KV cache as before.
+         # (B, H, N, 2*hs) -> ((B, N, H, hs), (B, N, H, hs))

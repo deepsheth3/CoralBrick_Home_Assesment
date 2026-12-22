@@ -1567,3 +1567,28 @@ model with the gpu_v2_s2.py harness at 24 sequences (2D vs 3D).
   25.6 ms (27.4 -> 53.0). Estimate, not measured: with 3D allowed at 24 sequences, ITL p50 ~34 ms. Supports the hypothesis that
   the c=24 decode slowdown is vLLM's 16-sequence threshold for the segmented path (seq_threshold_3D), not the cache.
 - (2) 09:20 UTC: B5 chain started (scripts/lm5/k6v4/chain_k6v4.sh) on the installed K6V4 build.
+
+### 2026-12-22 ~09:30 UTC: PLAN (user, queued after B5): segmented (3D) decode above 16 sequences for the v2 / K6V4 paths
+What sets it (vLLM 0.35.0 triton_attn.py, TritonAttentionMetadataBuilder.__init__): seq_threshold_3D = MIN_LAUNCH_GRID_SIZE_2D
+  (128) // num_kv_heads (8) = 16, then snapped to the nearest CUDA-graph capture size (16). build() passes it in the attention
+  metadata; the INT4 / v2 / K6V4 dispatch uses 3D only if num_seqs <= seq_threshold_3D (and max_query_len == 1). The softmax
+  scratch is allocated once in __init__ for max_num_tokens_3d = min(seq_threshold_3D, max_num_seqs) x max_query_len_3d (1):
+  softmax_segm_output [tokens, 64 q heads, 16 segments, 64] fp32 + segm_max / segm_expsum [tokens, 64, 16] fp32 =
+  270,336 B per token (sequence). The 64-segment variant (max_seqs_64_segments) is SM 12.0 only (0 on H100).
+Change (triton_attn.py only, on top of the K6V4 build; patches/triton_attn.py.k6v4_3d.diff): in __init__, after the stock
+  threshold is set and before the scratch is allocated, if the backend's KV dtype is int4_per_token_head AND OMNI_KV_LM5 is set
+  AND (OMNI_KV_LM5_V2=1 or OMNI_KV_K6V4=1): seq_threshold_3D = max(stock, OMNI_KV_LM5_3D_MAX_SEQS or 32, snapped to the nearest
+  capture size), logged once. Switches unset: the stock value and buffers, bitwise unchanged code path.
+Memory: 32 sequences -> 32 x 270,336 B = 8.65 MiB of scratch (vs 4.33 MiB at 16), allocated before the KV-cache profile, so
+  KV capacity drops by ~8.65 MiB / 25,344 B per token (88 B x 8 heads x 36 layers) = ~350 tokens (764,217 -> ~763,900).
+CUDA graphs: full decode graphs are captured per batch size; the 3D / 2D choice is Python-side at capture and the scratch
+  pointers are fixed, so sizes 17-32 are simply captured on the 3D path with the larger (preallocated) buffers. Mixed / prefill
+  batches (max_query_len > 1) stay 2D. Batches above 32 sequences stay 2D (c=24 never reaches them).
+Verification (no model): at 24 x 40K, v2 5-bit and K6V4: 3D (16 segments) vs 2D output (max abs diff / max |out|) and timing;
+  the builder change itself is only exercisable with a server: its log line and decode speed are checked in the c=24 run.
+- Prediction, 3D fix (no model, 24 x 40K): 3D vs 2D output differs only by summation order (max abs diff / max |out| <= 1e-2,
+  bf16 output rounding); 3D ~1.9x faster for 5-bit v2 (as the c=24 check: 2.367 -> 1.216 ms) and about the same for K6V4.
+- Prediction, ONE c=24 run with the fix (codec chosen by the user's rule after B5): server log shows the threshold line
+  (16 -> 32), KV ~763,900 tokens; prefix hit ~93%, peak KV ~93%; TTFT p90 0.8-1.2 s; ITL p50 32-38 ms / p90 45-55 ms (vs 53.0 /
+  75.8 without the fix); requests meeting both 15-30%; goodput 0.15-0.35 req/s (vs 0.09 without the fix; FP8 c=24 0.46);
+  requests 1,300-1,500. Queued: scripts/lm5/k6v4/after_b5.sh (waits for B5; ~1 min verify + ~25 min run).
