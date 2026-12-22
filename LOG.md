@@ -1621,3 +1621,6 @@ side (0.56 s; 25.5 / 33.5 ms; 0.600). K6V4 reaches 95% of FP8's requests, 94% of
 the same box, with lower tail latency on every percentile above the median and passing accuracy (146 / 29). Why K6V4 decodes
 faster than 5-bit v2 is not measured (B4's timing section did not run); one candidate: V's 4-bit groups are single 32-bit words.
 - 09:54 UTC: B5 complete. Queued step started: 3D-threshold build installed (sha256 OK), 24 x 40K verification, then c=24 on K6V4.
+- 09:55 UTC: 3D-threshold verification at 24 x 40K (results/lm5_v2/c24_3d_verify.log): 3D vs 2D output max abs diff / max |2D|
+  5.35e-3 (5-bit v2) / 5.38e-3 (K6V4): summation-order / bf16 output rounding; ms per call 2D -> 3D: 2.371 -> 1.209 (1.96x),
+  2.433 -> 1.156 (2.10x). Prediction (<= 1e-2; ~1.9x): confirmed. Codec for c=24 per the user's rule: K6V4 (146 / 29).
