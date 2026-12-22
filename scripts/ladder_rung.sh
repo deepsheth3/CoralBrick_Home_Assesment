@@ -26,7 +26,7 @@ stop() { tmux send-keys -t vllm C-c 2>/dev/null; for i in $(seq 1 30); do sleep 
 if [ "$OK" != 1 ]; then echo "RUNG FAILED: not healthy within 720 s (or server exited)" | tee -a "$RUN/ladder_start.txt"; tail -20 "$RUN/server.log"; stop; exit 2; fi
 cd /tmp
 case $TESTS in lc)
-  $BP -I $T/scripts/longctx.py run 8000 $M $T/configs/accuracy_longctx_turns.tsv "$RUN/accuracy/longctx_$LABEL.jsonl" > "$RUN/accuracy/longctx_$LABEL.log" 2>&1
+  $BP -I $T/scripts/longctx.py run 8000 $M ${LC_TURNS:-$T/configs/accuracy_longctx_turns.tsv} "$RUN/accuracy/longctx_$LABEL.jsonl" > "$RUN/accuracy/longctx_$LABEL.log" 2>&1
   $BP -I $T/scripts/longctx.py cmp $T/results/20261221-2003-vllm-box2-step3/accuracy/longctx_bf16_run1.jsonl "$RUN/accuracy/longctx_$LABEL.jsonl" $M 2>/dev/null | tee "$RUN/accuracy/longctx_bf16run1_vs_$LABEL.json" ;;
 esac
 case $TESTS in *hold*) echo "HOLD: server left running for manual steps; stop with: tmux send-keys -t vllm C-c"; exit 0 ;; esac
@@ -34,7 +34,7 @@ case $TESTS in *pair*) "$T/scripts/accuracy_pair.sh" 8000 "$RUN/accuracy" "$LABE
 # recall v1 dropped 2026-12-21 22:45 UTC (user): v2 only from here
 # recall v2 (same needles, unambiguous wording); skipped when TESTS is "pair" only
 case $TESTS in *recall*)
-$BP -I $T/scripts/longctx_recall.py run 8000 $M /workspace/data/recall_prompts_v2.jsonl "$RUN/accuracy/recall_${LABEL}_v2.jsonl" > "$RUN/accuracy/recall_${LABEL}_v2.log" 2>&1
+$BP -I $T/scripts/longctx_recall.py run 8000 $M ${RECALL_PROMPTS:-/workspace/data/recall_prompts_v2.jsonl} "$RUN/accuracy/recall_${LABEL}_v2.jsonl" > "$RUN/accuracy/recall_${LABEL}_v2.log" 2>&1
 $BP -I $T/scripts/longctx_recall.py score "$RUN/accuracy/recall_${LABEL}_v2.jsonl" | tee "$RUN/accuracy/recall_${LABEL}_v2.json" ;;
 esac
 if [ "$TESTS" = recall2 ]; then

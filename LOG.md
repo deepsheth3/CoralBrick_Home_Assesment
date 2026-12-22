@@ -887,3 +887,32 @@ M2 server start (layers, backend, KV capacity); M3 HumanEval+ and recall v2 vs r
 - Next: given 73/73 identical answers across fresh-server repeats (G vs repeat 40/40, these two attempts 33/33), the 3 missing
   prompts are run alone on a fresh server (same config, same script) instead of a third 30-minute full run; the final recall is
   the union. Logged as a methodology choice.
+- 03:52 UTC: ladder_rung.sh: added RECALL_PROMPTS and LC_TURNS env overrides (defaults unchanged). 3-prompt file /workspace/data/recall_prompts_v2_m3missing3.jsonl (sha256 e59589c2...). Hypothesis for the 3: same answers a full run would give (determinism); final union within noise of G 31/40.
+
+### 2026-12-22 04:02 UTC: Speed plan (user; replaces the old M4 order). Steps 2 and 2b chained behind step 1 (no idle GPU)
+- Rule (user): no repeat runs; every GPU run must produce a new number; interrupted runs resume only the missing part.
+- Probe file configs/accuracy_longctx_probe3.tsv (sha256 68e373e3...): first prompt of each bucket of the 12-prompt subset:
+  53d01619/t23 (25,814 tokens), c90f45c5/t47 (52,433), 1d10ca91/t165 (92,072). Existing rows on these 3 (speed_table.py):
+| run | TTFT 20-32K (s) | TTFT 32-64K (s) | TTFT 64-120K (s) | decode 20-32K (tok/s) | decode 32-64K (tok/s) | decode 64-120K (tok/s) | n |
+|---|---|---|---|---|---|---|---|
+| BF16 FlashAttention (stock-now, 00:38) | 0.91 | 2.27 | 5.29 | 207 | 192 | 177 | 3 |
+| BF16 Triton (23:17) | 2.15 | 7.63 | 24.46 | 167 | 129 | 96 | 3 |
+| int4_per_token_head (22:39) | 3.37 | 12.49 | 38.50 | 128 | 104 | 81 | 3 |
+- Step 2 prediction (lm5-packed, single request, ladder_rung.sh lc with LC_TURNS=probe3): slower than int4 on both, since the read
+  does 2 byte gathers + 1 codebook gather per element instead of 1 nibble load: cold TTFT ~1.2-1.5x int4 (~4-5 / 15-19 / 45-58 s),
+  decode below int4's 128 / 104 / 81 tok/s.
+- Step 2b: hypothesis logged at 03:47 (capacity ~690K, clearly faster). Chain: scripts/lm5/chain_2_2b.sh (tmux chain).
+
+### 2026-12-22 03:52-04:02 UTC: M3 completed: the 3 missing recall prompts (results/20261222-0352-vllm-kvladder-lm5-packed-recall3/)
+- Fresh server, same config; 36/36 tables-loaded and 36/36 write-kernel lines; KV 766,887. Answers: b1f03c34/t99 wrong (G wrong),
+  1d10ca91/t165 right (G right), 0bec75d0/t104 wrong (G right; output hit the 64-token limit).
+- M3 result (union of the two interrupted runs + these 3; every prompt answered once on a fresh server):
+  | | HumanEval+ base / plus | recall v2 | 20-32K | 32-64K | 64-120K |
+  |---|---|---|---|---|---|
+  | lm5-packed (measured, real 5.5-bit storage) | 144 / 134 | 28/40 | 13/16 | 11/14 | 4/10 |
+  | run G (simulated, 5.25 bits) | 147 / 141 | 31/40 | 14/16 | 11/14 | 6/10 |
+  | G repeat (simulated) | 145 / 135 | 31/40 | 14/16 | 11/14 | 6/10 |
+- Verdict vs hypothesis "within noise of G": partly. HumanEval+ base 144 is within 1 of the G repeat (145); recall is 3 below
+  G, all of it in the 64-120K bucket (4/10 vs 6/10). By the codec thresholds: PARTIAL (base 144 < 146; recall 28 >= 28).
+  By the user's gate for the precision test (recall < 28 or base < 143): not triggered, so no fp16/fp32-dot experiment; the
+  speed plan proceeds.
