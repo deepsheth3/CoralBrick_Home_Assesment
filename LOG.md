@@ -719,3 +719,11 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Verdict vs its hypothesis: accuracy part confirmed (base 141 >= 141, recall 28 >= 23: most of int4's loss recovered);
   capacity part falsified (76% capacity loss, not < 15%). Codec-study thresholds: PARTIAL (base 141 between 140 and 146,
   recall 28 >= 28). Net: worse than FP8 on every axis (0.88x vs 2.00x capacity, lower accuracy, slower decode).
+
+### 2026-12-22 ~02:00 UTC: Three short simulated runs (user): how solid is run G, what does the scale contribute (hypotheses before the runs)
+- Patch re-applied for these runs (original restored and sha256-verified again afterwards). Scoring: HumanEval+ and recall v2 only.
+- (a) Repeat of run G (cfg_lm5_scale.json, 5.25 bits). Hypothesis: recall v2 again 31/40 (single requests on a fresh server have
+  been deterministic for recall so far, e.g. BF16 18/40 twice) and HumanEval+ base within BF16's run-to-run spread (+/- 2 of 147).
+- (b) lm5 without the scale (cfg_lm5.json, 5.00 bits; offline score 0.0500 vs 0.0461 with the scale). Hypothesis: also PASS, recall
+  within 2 of run G: the scale contributes little at 5 bits.
+- (c) lm6 with the scale (cfg_lm6_scale.json, 6.25 bits; offline score 0.0251). Hypothesis: PASS with recall >= run G's 31/40.
