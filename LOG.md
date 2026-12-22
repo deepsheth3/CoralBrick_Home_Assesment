@@ -913,7 +913,8 @@ M2 server start (layers, backend, KV capacity); M3 HumanEval+ and recall v2 vs r
   | run G (simulated, 5.25 bits) | 147 / 141 | 31/40 | 14/16 | 11/14 | 6/10 |
   | G repeat (simulated) | 145 / 135 | 31/40 | 14/16 | 11/14 | 6/10 |
 - Verdict vs hypothesis "within noise of G": partly. HumanEval+ base 144 is within 1 of the G repeat (145); recall is 3 below
-  G, all of it in the 64-120K bucket (4/10 vs 6/10). By the codec thresholds: PARTIAL (base 144 < 146; recall 28 >= 28).
+  G, net by bucket: -1 in 20-32K (13/16 vs 14/16), 0 in 32-64K (11/14 both), -2 in 64-120K (4/10 vs 6/10) [corrected
+  2026-12-22, see the correction entry below]. By the codec thresholds: PARTIAL (base 144 < 146; recall 28 >= 28).
   By the user's gate for the precision test (recall < 28 or base < 143): not triggered, so no fp16/fp32-dot experiment; the
   speed plan proceeds.
 
@@ -1026,3 +1027,12 @@ Risks: (1) scratch OOM if the 1 GiB cap does not fit beside the KV cache (watch 
   98% of request time and twice FP8's per request (21.2 s vs 11.7 s); throughput is about half of FP8 (888 vs 1,511 requests).
 - Bottleneck now: the decode read (1.09 ms per layer-call at 64K vs FlashAttention's 0.10 ms in the step-3 bench).
 - 04:59 UTC: README updated (packed-storage capacity / accuracy / speed / load row measured; simulated rows labelled; sliding-window-in-BF16 listed as tried and failed; what is left). capture.pt copied to the Mac (outside the repo, sha256 78b43415...). GPU idle since 04:58 UTC.
+
+### 2026-12-22 (after the box was stopped; edited on the Mac): correction
+- The M3 verdict said the 3-prompt recall gap to run G was "all of it in the 64-120K bucket (4/10 vs 6/10)". Wrong: the
+  bucket rows of the same entry give net -1 in 20-32K (13/16 vs 14/16), 0 in 32-64K (11/14 both), -2 in 64-120K (4/10 vs
+  6/10). Corrected in place (marked) and in the README. Found by the user.
+- README wording fixes (user, no new runs): verdict "partial" instead of "near-stock"; vLLM 4-bit added to the top table; note
+  on the one-time compile in the first probe TTFT; load-table note that sessions advanced less (888 vs 1,511 requests);
+  setup date line; ship-readiness line.
+
