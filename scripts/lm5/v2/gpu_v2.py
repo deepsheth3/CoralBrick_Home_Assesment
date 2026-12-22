@@ -41,14 +41,16 @@ def v2_call(Q, kc, vc, ks, vs, bt, ctx_lens, q_lens, scale, sinks, window, table
     return (new.single_rht(out.float(), inverse=True) / 64).to(Q.dtype)
 
 
-def own_ref(Q, klev, krms, vlev, vrms, ctx_lens, q_lens, scale, sinks, window, dotbf):
-    """v2's math in PyTorch: rotated bf16 q, bf16 levels, score x rms_k, P x rms_v (bf16 if dotbf), fp32 sums."""
+def own_ref(Q, klev, krms, vlev, vrms, ctx_lens, q_lens, scale, sinks, window, dotbf, table=0):
+    """v2's math in PyTorch: rotated bf16 q, levels in bf16 (TABLE 0/1) or fp32 (TABLE 2; rounded to bf16 when dotbf, as
+    the kernel casts them for the bf16 dot), score x rms_k, P x rms_v (bf16 if dotbf), fp32 sums."""
     bf = lambda x: x.to(torch.bfloat16).float()
+    lvf = bf if (table != 2 or dotbf) else (lambda x: x.float())
     q_rot = new.single_rht(Q.float()).to(Q.dtype).float()
     outs, qi, ti = [], 0, 0
     for L, ql in zip(ctx_lens, q_lens):
         q = q_rot[qi:qi + ql]; qi += ql
-        kl = bf(klev[ti:ti + L]).repeat_interleave(8, 1); vl = bf(vlev[ti:ti + L]).repeat_interleave(8, 1)
+        kl = lvf(klev[ti:ti + L]).repeat_interleave(8, 1); vl = lvf(vlev[ti:ti + L]).repeat_interleave(8, 1)
         kr = krms[ti:ti + L].repeat_interleave(8, 1); vr = vrms[ti:ti + L].repeat_interleave(8, 1); ti += L
         s = torch.einsum("qhd,khd->hqk", q, kl) * (scale / 64) * kr.T[:, None, :]
         qpos = torch.arange(L - ql, L, device=dev)[:, None]; kpos = torch.arange(L, device=dev)[None, :]
@@ -64,6 +66,7 @@ def own_ref(Q, klev, krms, vlev, vrms, ctx_lens, q_lens, scale, sinks, window, d
 
 
 rel = lambda a, b: ((a.float() - b.float()).abs().max() / b.float().abs().max()).item()
+# ---- end of helpers (gpu_v2_s2.py execs the file up to here) ----
 print("## 1. accuracy (max abs diff / max |reference|), worst over layers 0, 1, 21, 35")
 acc = {}
 for layer in (0, 1, 21, 35):
@@ -98,7 +101,7 @@ for layer in (0, 1, 21, 35):
                 print(f"FAILED {k} layer {layer}: {type(e).__name__}: {str(e)[:200]}", flush=True)
                 acc[k] = {"vs measured": float("nan"), "vs exact": float("nan"), "vs own math": float("nan")}
                 continue
-            own = own_ref(Q, klev, krms, vlev, vrms, ctx, q_lens, scale, sinks, window, var[2])
+            own = own_ref(Q, klev, krms, vlev, vrms, ctx, q_lens, scale, sinks, window, var[2], var[1])
             d = acc.setdefault(k, {"vs measured": 0.0, "vs exact": 0.0, "vs own math": 0.0})
             d["vs measured"] = max(d["vs measured"], rel(o2, meas)); d["vs exact"] = max(d["vs exact"], rel(o2, exact))
             d["vs own math"] = max(d["vs own math"], rel(o2, own))

@@ -11,8 +11,9 @@ Changes vs the measured _attn_packed(LM5=True):
   A2 loads: LOAD=0: 5 single-byte loads per 8-code group (one group = 5 bytes = 8 codes);
             LOAD=1: the 40 code bytes as 10 aligned 32-bit words (K and V entries are 4-byte aligned in the 88-B layout),
                     each 8-code group funnel-shifted out of two words with tl.gather. No per-value byte gathers.
-  A3 table: levels stored as bf16. TABLE=0: one gather per value from the 32-entry table;
-            TABLE=1: pair table (10-bit index = two codes -> two bf16 levels in one 32-bit word), one gather per 2 values.
+  A3 table: TABLE=0: bf16 levels, one gather per value from the 32-entry table;
+            TABLE=1: pair table (10-bit index = two codes -> two bf16 levels in one 32-bit word), one gather per 2 values;
+            TABLE=2: fp32 levels (as the measured kernel), one gather per value.
   A4 dots: DOT_BF16=1: bf16 operands into tl.dot (fp32 accumulate); DOT_BF16=0: fp32 operands (tf32), as the stock path.
   A5 knobs: num_segments (3D split), tile_size, num_warps.
 One full [TILE, 64] K and V tile per step (no even/odd split streams).
@@ -34,15 +35,15 @@ from vllm.v1.attention.ops.triton_attention_helpers import (
 from vllm.v1.attention.ops.triton_unified_attention import reduce_segments
 
 
-def lm5_v2_tables(levels: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    """levels [2, H, 32] fp32 -> (single [2, H, 32] bf16, pair [2, H, 1024] int32).
+def lm5_v2_tables(levels: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """levels [2, H, 32] fp32 -> (single [2, H, 32] bf16, pair [2, H, 1024] int32, fp32 [2, H, 32]).
     pair[s, h, c0 | c1 << 5] = bf16 bits of level[c0] in the low half, of level[c1] in the high half."""
     single = levels.to(torch.bfloat16).contiguous()
     bits = single.view(torch.int16).to(torch.int32) & 0xFFFF  # [2, H, 32]
     lo = bits[..., None, :].expand(*bits.shape[:-1], 32, 32)   # [.., c1, c0] -> level[c0]
     hi = bits[..., :, None].expand(*bits.shape[:-1], 32, 32)   # level[c1]
     pair = (lo | (hi << 16)).reshape(*bits.shape[:-1], 1024).contiguous()  # index c1 * 32 + c0 = c0 | c1 << 5
-    return single, pair
+    return single, pair, levels.float().contiguous()
 
 
 @triton.jit
@@ -70,12 +71,15 @@ def _lm5v2_group_words(cache_ptr, base, mask, TILE: tl.constexpr, LOAD: tl.const
 
 
 @triton.jit
-def _lm5v2_levels(gw, tab_ptr, pair_ptr, TILE: tl.constexpr, TABLE: tl.constexpr):
-    """[TILE, 8] group words -> [TILE, 64] bf16 levels (unscaled)."""
-    if TABLE == 0:
+def _lm5v2_levels(gw, tab_ptr, pair_ptr, tab32_ptr, TILE: tl.constexpr, TABLE: tl.constexpr):
+    """[TILE, 8] group words -> [TILE, 64] levels (unscaled; bf16, or fp32 for TABLE=2)."""
+    if TABLE != 1:
         j = tl.arange(0, 8)
-        codes = ((gw[:, :, None] >> (j * 5).to(tl.int64)[None, None, :]) & 31).to(tl.int32)
-        lv = tl.load(tab_ptr + tl.reshape(codes, [TILE, 64]))
+        codes = tl.reshape(((gw[:, :, None] >> (j * 5).to(tl.int64)[None, None, :]) & 31).to(tl.int32), [TILE, 64])
+        if TABLE == 0:
+            lv = tl.load(tab_ptr + codes)
+        else:
+            lv = tl.load(tab32_ptr + codes)
     else:
         jj = tl.arange(0, 4)
         pidx = ((gw[:, :, None] >> (jj * 10).to(tl.int64)[None, None, :]) & 1023).to(tl.int32)
@@ -101,6 +105,8 @@ def _attn_lm5_v2(
     v_tab_ptr,
     k_pair_ptr,  # int32 [num_kv_heads, 1024]
     v_pair_ptr,
+    k_tab32_ptr,  # fp32 [num_kv_heads, 32]
+    v_tab32_ptr,
     sink_ptr,
     block_tables_ptr,
     seq_lens_ptr,
@@ -187,6 +193,8 @@ def _attn_lm5_v2(
     v_tab = v_tab_ptr + kv_head_idx * 32
     k_pair = k_pair_ptr + kv_head_idx * 1024
     v_pair = v_pair_ptr + kv_head_idx * 1024
+    k_tab32 = k_tab32_ptr + kv_head_idx * 32
+    v_tab32 = v_tab32_ptr + kv_head_idx * 32
 
     for j in range(loop_lo, loop_hi):
         seq_offset = j * TILE_SIZE + offs_t
@@ -199,9 +207,9 @@ def _attn_lm5_v2(
         k_base = physical_block_idx * stride_k_cache_0 + slot_in_blk * stride_k_cache_1 + kv_head_idx * stride_k_cache_2
         v_base = physical_block_idx * stride_v_cache_0 + slot_in_blk * stride_v_cache_1 + kv_head_idx * stride_v_cache_2
         K = _lm5v2_levels(_lm5v2_group_words(key_cache_ptr, k_base, tile_mask, TILE_SIZE, LOAD),
-                          k_tab, k_pair, TILE_SIZE, TABLE)  # [TILE, 64] bf16
+                          k_tab, k_pair, k_tab32, TILE_SIZE, TABLE)  # [TILE, 64]
         V = _lm5v2_levels(_lm5v2_group_words(value_cache_ptr, v_base, tile_mask, TILE_SIZE, LOAD),
-                          v_tab, v_pair, TILE_SIZE, TABLE)
+                          v_tab, v_pair, v_tab32, TILE_SIZE, TABLE)
         k_rms = tl.load(k_scale_cache_ptr + physical_block_idx * stride_ks_blk + slot_in_blk * stride_ks_slot
                         + kv_head_idx * stride_ks_head, mask=tile_mask, other=0.0)
         v_rms = tl.load(v_scale_cache_ptr + physical_block_idx * stride_vs_blk + slot_in_blk * stride_vs_slot
@@ -211,7 +219,7 @@ def _attn_lm5_v2(
         seq_mask = compute_kv_seq_mask(query_abs_pos, seq_offset, seq_idx, seq_len, 0, SLIDING_WINDOW, False, 1)
 
         if DOT_BF16:
-            S = tl.dot(Q, tl.trans(K))
+            S = tl.dot(Q, tl.trans(K.to(tl.bfloat16)))
         else:
             S = tl.dot(Q, tl.trans(K.to(tl.float32)))
         S = S * (scale * k_rms[None, :])
@@ -221,7 +229,7 @@ def _attn_lm5_v2(
         acc = acc * alpha[:, None]
         P_v = P * v_rms[None, :]
         if DOT_BF16:
-            acc += tl.dot(P_v.to(tl.bfloat16), V)
+            acc += tl.dot(P_v.to(tl.bfloat16), V.to(tl.bfloat16))
         else:
             acc += tl.dot(P_v, V.to(tl.float32))
 
@@ -249,7 +257,7 @@ def lm5_v2_attention(
     """Rotated-space attention over the LM5 cache. softmax_scale must already be divided by 64 (rht_norm).
     tables = lm5_v2_tables(levels). segm = (output, max, expsum) buffers sized for num_segments -> 3D (decode) path;
     None -> 2D. Returns nothing; writes `out` (rotated space)."""
-    single, pair = tables
+    single, pair, tab32 = tables
     num_seqs = seqused_k.shape[0]
     nqh, hs = q_rot.shape[1], q_rot.shape[2]
     nkv = k_cache.shape[2]
@@ -269,7 +277,7 @@ def lm5_v2_attention(
     so, sm, se = segm if use_3d else (out, out, out)
     _attn_lm5_v2[grid](
         out, so, sm, se, q_rot, k_cache, v_cache, k_scale_cache, v_scale_cache,
-        single[0], single[1], pair[0], pair[1], sinks if sinks is not None else out, block_table, seqused_k,
+        single[0], single[1], pair[0], pair[1], tab32[0], tab32[1], sinks if sinks is not None else out, block_table, seqused_k,
         cu_seqlens_q, softmax_scale,
         num_query_heads=nqh, num_queries_per_kv=qpk, block_table_stride=block_table.stride(0),
         query_stride_0=q_rot.stride(0), query_stride_1=q_rot.stride(1),

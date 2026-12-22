@@ -1,0 +1,584 @@
+--- /Users/deepsheth/Documents/Projects/CoralBrick/takehome/patches/int4_per_token_head.py.orig	2026-12-21 18:14:17
++++ /private/tmp/claude-501/s/796560903316/scratchpad/v2/int4_v2build.py	2026-12-21 22:04:46
+@@ -12,10 +12,12 @@
+ 
+ from __future__ import annotations
+ 
++import os
+ from typing import Any
+ 
+ import torch
+ 
++from vllm.logger import init_logger
+ from vllm.platforms import current_platform
+ from vllm.triton_utils import tl, triton
+ from vllm.utils.math_utils import largest_power_of_2_divisor
+@@ -37,6 +39,7 @@
+ )
+ 
+ float8_info = torch.finfo(current_platform.fp8_dtype())
++logger = init_logger(__name__)
+ 
+ # 2 x int4 packed per storage byte.
+ _INT4_PACKING_FACTOR = 2
+@@ -57,6 +60,68 @@
+ def unpack_int4_nibbles(packed):
+     """Split one packed byte into the (low, high) nibble pair as uint8."""
+     return packed & 0xF, (packed >> 4) & 0xF
++
++
++# ----------------------------------------------------------------------
++# OMNI_KV_LM5=<codebook file>: 5-bit per-(layer, K/V, head) Lloyd-Max codes
++# with a per-(token, head) RMS scale in the fp32 scale slot.  64 codes take
++# 40 bytes: code e is bits [5e, 5e+5) of the little-endian byte string.
++# Unset = stock INT4.
++# ----------------------------------------------------------------------
++LM5_PATH = os.environ.get("OMNI_KV_LM5") or None
++# LM5 query tile for multi-query (prefill / mixed) batches: 128 rows = 16 query
++# tokens x 8 heads instead of 2, so each program dequantizes the context for 8x
++# more queries (step-3 sweep: 970 -> 163 ms per 8192-token chunk at 64K).
++LM5_PREFILL_BLOCK_M = 128
++_LM5_CB: torch.Tensor | None = None
++
++
++def lm5_layer_tables(layer_idx: int, device: torch.device) -> tuple:
++    """(levels, thresholds) for one layer, each [2 (K/V), num_kv_heads, 32].
++    thresholds = the 31 midpoints between sorted levels, then +inf."""
++    global _LM5_CB
++    if _LM5_CB is None:
++        _LM5_CB = torch.load(LM5_PATH, map_location="cpu")["cb"].float()
++    cb = _LM5_CB[layer_idx]
++    inf = torch.full_like(cb[..., :1], float("inf"))
++    thr = torch.cat([(cb[..., :-1] + cb[..., 1:]) / 2, inf], -1)
++    return cb.contiguous().to(device), thr.contiguous().to(device)
++
++
++@triton.jit
++def _lm5_quant_pack(
++    src,
++    thr_ptr,
++    HEAD_SIZE: tl.constexpr,
++    NBYTES: tl.constexpr,
++    BYTES_PADDED: tl.constexpr,
++):
++    """One (token, head) vector -> (40 packed bytes as uint8[BYTES_PADDED], rms)."""
++    x = tl.load(src + tl.arange(0, HEAD_SIZE)).to(tl.float32)
++    rms = tl.maximum(tl.sqrt_rn(tl.sum(x * x) / HEAD_SIZE), 1e-6)
++    thr = tl.load(thr_ptr + tl.arange(0, 32))
++    j = tl.arange(0, BYTES_PADDED)
++    e0 = (j * 8) // 5  # first element overlapping byte j; a byte spans <= 3
++    acc = tl.zeros([BYTES_PADDED], dtype=tl.int32)
++    for t in tl.static_range(3):
++        e = e0 + t
++        m = (e < HEAD_SIZE) & (j < NBYTES)
++        y = tl.div_rn(tl.load(src + e, mask=m, other=0.0).to(tl.float32), rms)
++        code = tl.sum((y[:, None] > thr[None, :]).to(tl.int32), axis=1)
++        acc = acc | (tl.where(m, code, 0) << (5 * t))
++    return ((acc >> (j * 8 - e0 * 5)) & 0xFF).to(tl.uint8), rms
++
++
++@triton.jit
++def _lm5_load_levels(cache_ptr, base, bitpos, stride, mask, cb_ptr, NBYTES):
++    """Gather 5-bit codes at bit positions `bitpos` and map them to levels."""
++    b = bitpos >> 3
++    lo = tl.load(cache_ptr + base + b * stride, mask=mask, other=0).to(tl.int32)
++    hi = tl.load(
++        cache_ptr + base + (b + 1) * stride, mask=mask & (b + 1 < NBYTES), other=0
++    ).to(tl.int32)
++    code = ((lo | (hi << 8)) >> (bitpos & 7)) & 31
++    return tl.load(cb_ptr + code, mask=mask, other=0.0)
+ 
+ 
+ # ----------------------------------------------------------------------
+@@ -313,7 +378,137 @@
+         num_warps=num_warps,
+     )
+ 
++
++@triton.jit
++def _reshape_cache_lm5_kernel(
++    key_ptr,
++    value_ptr,
++    key_cache_ptr,
++    value_cache_ptr,
++    k_scale_cache_ptr,
++    v_scale_cache_ptr,
++    slot_mapping_ptr,
++    thr_ptr,  # [2, num_kv_heads, 32]
++    stride_key_tok: tl.int64,
++    stride_key_head: tl.int64,
++    stride_val_tok: tl.int64,
++    stride_val_head: tl.int64,
++    stride_kc_blk: tl.int64,
++    stride_kc_slot: tl.int64,
++    stride_kc_head: tl.int64,
++    stride_vc_blk: tl.int64,
++    stride_vc_slot: tl.int64,
++    stride_vc_head: tl.int64,
++    stride_ks_blk: tl.int64,
++    stride_ks_slot: tl.int64,
++    stride_ks_head: tl.int64,
++    stride_vs_blk: tl.int64,
++    stride_vs_slot: tl.int64,
++    stride_vs_head: tl.int64,
++    num_kv_heads: tl.constexpr,
++    block_size: tl.constexpr,
++    HEAD_SIZE: tl.constexpr,
++    NBYTES: tl.constexpr,
++    BYTES_PADDED: tl.constexpr,
++):
++    """OMNI_KV_LM5 write: rms scale + 5-bit Lloyd-Max codes, packed."""
++    tok = tl.program_id(0)
++    head = tl.program_id(1)
++    slot = tl.load(slot_mapping_ptr + tok).to(tl.int64)
++    if slot < 0:
++        return
++    blk = slot // block_size
++    slot_in_blk = slot % block_size
++    j = tl.arange(0, BYTES_PADDED)
+ 
++    kb, ks = _lm5_quant_pack(
++        key_ptr + tok * stride_key_tok + head * stride_key_head,
++        thr_ptr + head * 32,
++        HEAD_SIZE,
++        NBYTES,
++        BYTES_PADDED,
++    )
++    tl.store(
++        k_scale_cache_ptr
++        + blk * stride_ks_blk
++        + slot_in_blk * stride_ks_slot
++        + head * stride_ks_head,
++        ks,
++    )
++    tl.store(
++        key_cache_ptr
++        + blk * stride_kc_blk
++        + slot_in_blk * stride_kc_slot
++        + head * stride_kc_head
++        + j,
++        kb,
++        mask=j < NBYTES,
++    )
++
++    vb, vs = _lm5_quant_pack(
++        value_ptr + tok * stride_val_tok + head * stride_val_head,
++        thr_ptr + (num_kv_heads + head) * 32,
++        HEAD_SIZE,
++        NBYTES,
++        BYTES_PADDED,
++    )
++    tl.store(
++        v_scale_cache_ptr
++        + blk * stride_vs_blk
++        + slot_in_blk * stride_vs_slot
++        + head * stride_vs_head,
++        vs,
++    )
++    tl.store(
++        value_cache_ptr
++        + blk * stride_vc_blk
++        + slot_in_blk * stride_vc_slot
++        + head * stride_vc_head
++        + j,
++        vb,
++        mask=j < NBYTES,
++    )
++
++
++def _run_lm5_reshape_kernel(
++    key, value, key_cache, value_cache, k_scale_cache, v_scale_cache, slot_mapping, thr
++) -> None:
++    num_tokens, num_kv_heads, head_size = key.shape
++    assert value.shape[2] == head_size and head_size % 8 == 0
++    _reshape_cache_lm5_kernel[(num_tokens, num_kv_heads)](
++        key,
++        value,
++        key_cache,
++        value_cache,
++        k_scale_cache,
++        v_scale_cache,
++        slot_mapping,
++        thr,
++        key.stride(0),
++        key.stride(1),
++        value.stride(0),
++        value.stride(1),
++        key_cache.stride(0),
++        key_cache.stride(1),
++        key_cache.stride(2),
++        value_cache.stride(0),
++        value_cache.stride(1),
++        value_cache.stride(2),
++        k_scale_cache.stride(0),
++        k_scale_cache.stride(1),
++        k_scale_cache.stride(2),
++        v_scale_cache.stride(0),
++        v_scale_cache.stride(1),
++        v_scale_cache.stride(2),
++        num_kv_heads=num_kv_heads,
++        block_size=key_cache.shape[1],
++        HEAD_SIZE=head_size,
++        NBYTES=head_size * 5 // 8,
++        BYTES_PADDED=triton.next_power_of_2(head_size * 5 // 8),
++        num_warps=1,
++    )
++
++
+ # ----------------------------------------------------------------------
+ # Read path: split-dot attention over the packed cache
+ # ----------------------------------------------------------------------
+@@ -391,6 +586,10 @@
+     v_cache_delta: tl.int64,
+     K_ALIGN: tl.constexpr,
+     V_ALIGN: tl.constexpr,
++    k_cb_ptr,  # OMNI_KV_LM5 levels [num_kv_heads, 32] (placeholder otherwise)
++    v_cb_ptr,
++    LM5: tl.constexpr,
++    LM5_NBYTES: tl.constexpr,
+     FP8_MIN: tl.constexpr = float8_info.min,
+     FP8_MAX: tl.constexpr = float8_info.max,
+ ):
+@@ -519,36 +718,63 @@
+         ).to(tl.int64)
+ 
+         slot_in_blk = seq_offset % BLOCK_SIZE
+-        k_off = (
+-            physical_block_idx[None, :] * stride_k_cache_0
+-            + kv_head_idx * stride_k_cache_2
+-            + packed_offs[:, None] * stride_k_cache_3
+-            + slot_in_blk[None, :] * stride_k_cache_1
+-        )
+-        K_packed = tl.load(
+-            key_cache_ptr + k_off,
+-            mask=packed_dim_mask[:, None] & tile_mask[None, :],
+-            other=0,
+-        )
+-        v_off = (
+-            physical_block_idx[:, None] * stride_v_cache_0
+-            + kv_head_idx * stride_v_cache_2
+-            + packed_offs[None, :] * stride_v_cache_3
+-            + slot_in_blk[:, None] * stride_v_cache_1
+-        )
+-        V_packed = tl.load(
+-            value_cache_ptr + v_off,
+-            mask=packed_dim_mask[None, :] & tile_mask[:, None],
+-            other=0,
+-        )
+-        # Dequantize KV.  INT4 unpacks nibbles as plain uint [0..15];
+-        # the zero-point is applied on the score side.
+-        K_s0_u, K_s1_u = unpack_int4_nibbles(K_packed)
+-        K_s0 = K_s0_u.to(tl.float32)
+-        K_s1 = K_s1_u.to(tl.float32)
+-        V_s0_u, V_s1_u = unpack_int4_nibbles(V_packed)
+-        V_s0 = V_s0_u.to(tl.float32)
+-        V_s1 = V_s1_u.to(tl.float32)
++        if LM5:
++            # 5-bit codes -> per-head Lloyd-Max levels (normalized units);
++            # stream s0 holds element 2p (bit 10p), s1 element 2p+1.
++            k_base = (
++                physical_block_idx[None, :] * stride_k_cache_0
++                + kv_head_idx * stride_k_cache_2
++                + slot_in_blk[None, :] * stride_k_cache_1
++            )
++            k_mask = packed_dim_mask[:, None] & tile_mask[None, :]
++            k_cb = k_cb_ptr + kv_head_idx * 32
++            bits0 = packed_offs * 10
++            K_s0 = _lm5_load_levels(key_cache_ptr, k_base, bits0[:, None],
++                                    stride_k_cache_3, k_mask, k_cb, LM5_NBYTES)
++            K_s1 = _lm5_load_levels(key_cache_ptr, k_base, bits0[:, None] + 5,
++                                    stride_k_cache_3, k_mask, k_cb, LM5_NBYTES)
++            v_base = (
++                physical_block_idx[:, None] * stride_v_cache_0
++                + kv_head_idx * stride_v_cache_2
++                + slot_in_blk[:, None] * stride_v_cache_1
++            )
++            v_mask = packed_dim_mask[None, :] & tile_mask[:, None]
++            v_cb = v_cb_ptr + kv_head_idx * 32
++            V_s0 = _lm5_load_levels(value_cache_ptr, v_base, bits0[None, :],
++                                    stride_v_cache_3, v_mask, v_cb, LM5_NBYTES)
++            V_s1 = _lm5_load_levels(value_cache_ptr, v_base, bits0[None, :] + 5,
++                                    stride_v_cache_3, v_mask, v_cb, LM5_NBYTES)
++        else:
++            k_off = (
++                physical_block_idx[None, :] * stride_k_cache_0
++                + kv_head_idx * stride_k_cache_2
++                + packed_offs[:, None] * stride_k_cache_3
++                + slot_in_blk[None, :] * stride_k_cache_1
++            )
++            K_packed = tl.load(
++                key_cache_ptr + k_off,
++                mask=packed_dim_mask[:, None] & tile_mask[None, :],
++                other=0,
++            )
++            v_off = (
++                physical_block_idx[:, None] * stride_v_cache_0
++                + kv_head_idx * stride_v_cache_2
++                + packed_offs[None, :] * stride_v_cache_3
++                + slot_in_blk[:, None] * stride_v_cache_1
++            )
++            V_packed = tl.load(
++                value_cache_ptr + v_off,
++                mask=packed_dim_mask[None, :] & tile_mask[:, None],
++                other=0,
++            )
++            # Dequantize KV.  INT4 unpacks nibbles as plain uint [0..15];
++            # the zero-point is applied on the score side.
++            K_s0_u, K_s1_u = unpack_int4_nibbles(K_packed)
++            K_s0 = K_s0_u.to(tl.float32)
++            K_s1 = K_s1_u.to(tl.float32)
++            V_s0_u, V_s1_u = unpack_int4_nibbles(V_packed)
++            V_s0 = V_s0_u.to(tl.float32)
++            V_s1 = V_s1_u.to(tl.float32)
+ 
+         ks_idx = (
+             physical_block_idx * stride_ks_blk
+@@ -563,14 +789,21 @@
+         )
+         vs_raw = tl.load(v_scale_cache_ptr + vs_idx, mask=tile_mask, other=0)
+ 
+-        # INT4 steganographs the 4-bit zero-point in the low 4 bits of
+-        # the float32 scale's mantissa.
+-        ks_bits = ks_raw.to(tl.int32, bitcast=True)
+-        k_zp = (ks_bits & 0xF).to(tl.float32)
+-        k_token_head_scales = (ks_bits & -16).to(tl.float32, bitcast=True)
+-        vs_bits = vs_raw.to(tl.int32, bitcast=True)
+-        v_zp = (vs_bits & 0xF).to(tl.float32)
+-        v_token_head_scales = (vs_bits & -16).to(tl.float32, bitcast=True)
++        if LM5:
++            # Plain fp32 rms scale, no zero-point.
++            k_zp = tl.zeros_like(ks_raw)
++            k_token_head_scales = ks_raw
++            v_zp = tl.zeros_like(vs_raw)
++            v_token_head_scales = vs_raw
++        else:
++            # INT4 steganographs the 4-bit zero-point in the low 4 bits of
++            # the float32 scale's mantissa.
++            ks_bits = ks_raw.to(tl.int32, bitcast=True)
++            k_zp = (ks_bits & 0xF).to(tl.float32)
++            k_token_head_scales = (ks_bits & -16).to(tl.float32, bitcast=True)
++            vs_bits = vs_raw.to(tl.int32, bitcast=True)
++            v_zp = (vs_bits & 0xF).to(tl.float32)
++            v_token_head_scales = (vs_bits & -16).to(tl.float32, bitcast=True)
+ 
+         query_abs_pos = context_len + query_pos[:, None]
+         seq_mask = compute_kv_seq_mask(
+@@ -712,6 +945,7 @@
+     softmax_segm_max,
+     softmax_segm_expsum,
+     packing_factor: int,
++    lm5=None,
+ ):
+     """Launch `_attn_packed` for one of the sub-byte modes.
+ 
+@@ -743,6 +977,8 @@
+     BLOCK_M = (
+         16 if num_queries_per_kv <= 16 else triton.next_power_of_2(num_queries_per_kv)
+     )
++    if lm5 is not None and max_seqlen_q > 1:
++        BLOCK_M = max(BLOCK_M, LM5_PREFILL_BLOCK_M)
+     BLOCK_Q = BLOCK_M // num_queries_per_kv
+     total_num_q_blocks = q.shape[0] // BLOCK_Q + num_seqs
+     sliding_window_val = 1 + window_size[0] if window_size[0] >= 0 else 0
+@@ -847,6 +1083,10 @@
+         v_cache_delta=v_cache_delta,
+         K_ALIGN=k_align,
+         V_ALIGN=v_align,
++        k_cb_ptr=lm5[0][0] if lm5 is not None else k_scale_cache,
++        v_cb_ptr=lm5[0][1] if lm5 is not None else v_scale_cache,
++        LM5=lm5 is not None,
++        LM5_NBYTES=head_size * 5 // 8,
+     )
+ 
+     if use_3d:
+@@ -869,7 +1109,90 @@
+             BLOCK_Q=BLOCK_Q,
+             NUM_SEGMENTS_PER_SEQ=num_par_softmax_segments,
+             USE_FP8=output_scale is not None,
++        )
++
++
++# ----------------------------------------------------------------------
++# OMNI_KV_LM5_V2: the v2 read path (vllm/v1/attention/ops/lm5_decode_v2.py) for
++# decode and prefill / mixed batches. Variant and knobs from the session-2
++# benchmarks (LOG.md); segment count and buffers from the attention metadata.
++# ----------------------------------------------------------------------
++# Session 2 (LOG.md): per level format, the variant and the knobs that were fastest at the load-test shape
++# (16 x 40K decode, 16 segments) and for 8192 q x 64K prefill. OMNI_KV_LM5_V2_LEVELS selects the format:
++# fp32 (default; the decision rule's choice) or bf16.
++LM5_V2_LEVELS = os.environ.get("OMNI_KV_LM5_V2_LEVELS") or "fp32"
++LM5_V2_VARIANT, LM5_V2_DECODE, LM5_V2_PREFILL = {
++    "fp32": (dict(LOAD=1, TABLE=2, DOT_BF16=0), dict(tile_size=32, num_warps=4), dict(tile_size=64, num_warps=4)),
++    "bf16": (dict(LOAD=1, TABLE=0, DOT_BF16=1), dict(tile_size=64, num_warps=4), dict(tile_size=64, num_warps=4)),
++}[LM5_V2_LEVELS]
++_LM5_V2_TABLES: dict = {}
++_LM5_V2_LOGGED: set = set()
++
++
++def _lm5_v2_dispatch(
++    q, k_cache, v_cache, out, cu_seqlens_q, max_seqlen_q, seqused_k,
++    softmax_scale, window_size, block_table, softcap, sinks, alibi_slopes,
++    qq_bias, output_scale, mm_prefix_range, k_scale_cache, v_scale_cache,
++    seq_threshold_3D, num_par_softmax_segments, softmax_segm_output,
++    softmax_segm_max, softmax_segm_expsum, lm5,
++) -> bool:
++    """Run v2 and return True, or return False (nothing written) to fall back."""
++    import vllm.envs as envs
++    from vllm.v1.attention.ops.lm5_decode_v2 import lm5_v2_attention, lm5_v2_tables
++
++    info = lm5[2]
++    unsupported = [
++        n
++        for n, on in (
++            ("alibi", alibi_slopes is not None),
++            ("qq_bias", qq_bias is not None),
++            ("softcap", softcap > 0),
++            ("mm_prefix", mm_prefix_range is not None),
++            ("output_scale", output_scale is not None),
++        )
++        if on
++    ] + list(info.get("unsupported", ()))
++    if unsupported:
++        msg = f"OMNI_KV_LM5_V2 fallback to the measured path: {unsupported}"
++        if msg not in _LM5_V2_LOGGED:
++            _LM5_V2_LOGGED.add(msg)
++            logger.info(msg)
++        return False
++    key = lm5[0].data_ptr()
++    tables = _LM5_V2_TABLES.get(key)
++    if tables is None:
++        tables = _LM5_V2_TABLES[key] = lm5_v2_tables(lm5[0])
++    use_3d = not (
++        seq_threshold_3D is None
++        or num_par_softmax_segments is None
++        or softmax_segm_output is None
++        or softmax_segm_max is None
++        or softmax_segm_expsum is None
++        or max_seqlen_q > 1
++        or len(seqused_k) > seq_threshold_3D
++        or envs.VLLM_BATCH_INVARIANT
++    )
++    knobs = LM5_V2_DECODE if use_3d else LM5_V2_PREFILL
++    lm5_v2_attention(
++        q, k_cache, v_cache, out,
++        cu_seqlens_q=cu_seqlens_q, max_seqlen_q=max_seqlen_q, seqused_k=seqused_k,
++        softmax_scale=softmax_scale, window_size=window_size, block_table=block_table,
++        sinks=sinks, k_scale_cache=k_scale_cache, v_scale_cache=v_scale_cache,
++        tables=tables,
++        segm=(softmax_segm_output, softmax_segm_max, softmax_segm_expsum) if use_3d else None,
++        num_segments=num_par_softmax_segments if use_3d else 16,
++        **knobs, **LM5_V2_VARIANT,
++    )
++    layer = info.get("layer")
++    if layer not in _LM5_V2_LOGGED:
++        _LM5_V2_LOGGED.add(layer)
++        logger.info(
++            "OMNI_KV_LM5_V2 read path first run: layer %s (%s), variant %s, decode %s "
++            "with the metadata's %s segments, prefill/mixed %s (BLOCK_M 128)",
++            layer, "decode" if use_3d else "prefill/mixed", LM5_V2_VARIANT,
++            LM5_V2_DECODE, num_par_softmax_segments, LM5_V2_PREFILL,
+         )
++    return True
+ 
+ 
+ # ----------------------------------------------------------------------
+@@ -886,10 +1209,17 @@
+     *,
+     k_scale_cache: torch.Tensor,
+     v_scale_cache: torch.Tensor,
++    lm5=None,
+ ) -> None:
+     """Pre-rotate (RHT), pack to INT4 and write into the paged cache."""
+     key = single_rht(key.float()).to(key.dtype)
+     value = single_rht(value.float()).to(value.dtype)
++    if lm5 is not None:
++        _run_lm5_reshape_kernel(
++            key, value, key_cache, value_cache, k_scale_cache, v_scale_cache,
++            slot_mapping, lm5[1],
++        )
++        return
+     _run_reshape_kernel(
+         _reshape_cache_int4_kernel,
+         key=key,
+@@ -930,6 +1260,7 @@
+     softmax_segm_output: torch.Tensor | None = None,
+     softmax_segm_max: torch.Tensor | None = None,
+     softmax_segm_expsum: torch.Tensor | None = None,
++    lm5=None,
+ ) -> None:
+     """Paged attention over the INT4 packed cache, writing into *out*.
+ 
+@@ -943,33 +1274,46 @@
+     rht_norm = largest_power_of_2_divisor(q.shape[2])
+     softmax_scale = softmax_scale / rht_norm
+ 
+-    _launch_packed_attn(
+-        q=q,
+-        k_cache=k_cache,
+-        v_cache=v_cache,
+-        out=out,
+-        cu_seqlens_q=cu_seqlens_q,
+-        max_seqlen_q=max_seqlen_q,
+-        seqused_k=seqused_k,
+-        softmax_scale=softmax_scale,
+-        window_size=window_size,
+-        block_table=block_table,
+-        softcap=softcap,
+-        sinks=sinks,
+-        alibi_slopes=alibi_slopes,
+-        use_alibi_sqrt=use_alibi_sqrt,
+-        qq_bias=qq_bias,
+-        output_scale=output_scale,
+-        mm_prefix_range=mm_prefix_range,
+-        k_scale_cache=k_scale_cache,
+-        v_scale_cache=v_scale_cache,
+-        seq_threshold_3D=seq_threshold_3D,
+-        num_par_softmax_segments=num_par_softmax_segments,
+-        softmax_segm_output=softmax_segm_output,
+-        softmax_segm_max=softmax_segm_max,
+-        softmax_segm_expsum=softmax_segm_expsum,
+-        packing_factor=_INT4_PACKING_FACTOR,
+-    )
++    # OMNI_KV_LM5_V2=1: triton_attn passes a third lm5 element; unset = the measured path below, unchanged.
++    if not (
++        lm5 is not None
++        and len(lm5) > 2
++        and _lm5_v2_dispatch(
++            q, k_cache, v_cache, out, cu_seqlens_q, max_seqlen_q, seqused_k,
++            softmax_scale, window_size, block_table, softcap, sinks, alibi_slopes,
++            qq_bias, output_scale, mm_prefix_range, k_scale_cache, v_scale_cache,
++            seq_threshold_3D, num_par_softmax_segments, softmax_segm_output,
++            softmax_segm_max, softmax_segm_expsum, lm5,
++        )
++    ):
++        _launch_packed_attn(
++            q=q,
++            k_cache=k_cache,
++            v_cache=v_cache,
++            out=out,
++            cu_seqlens_q=cu_seqlens_q,
++            max_seqlen_q=max_seqlen_q,
++            seqused_k=seqused_k,
++            softmax_scale=softmax_scale,
++            window_size=window_size,
++            block_table=block_table,
++            softcap=softcap,
++            sinks=sinks,
++            alibi_slopes=alibi_slopes,
++            use_alibi_sqrt=use_alibi_sqrt,
++            qq_bias=qq_bias,
++            output_scale=output_scale,
++            mm_prefix_range=mm_prefix_range,
++            k_scale_cache=k_scale_cache,
++            v_scale_cache=v_scale_cache,
++            seq_threshold_3D=seq_threshold_3D,
++            num_par_softmax_segments=num_par_softmax_segments,
++            softmax_segm_output=softmax_segm_output,
++            softmax_segm_max=softmax_segm_max,
++            softmax_segm_expsum=softmax_segm_expsum,
++            packing_factor=_INT4_PACKING_FACTOR,
++            lm5=lm5,
++        )
+ 
+     out_f = single_rht(out.float(), inverse=True) / rht_norm
+     out.copy_(out_f.to(q_orig_dtype))

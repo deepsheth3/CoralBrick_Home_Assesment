@@ -2,7 +2,7 @@
 the same math. Real K/V/Q of capture.pt, real per-layer codebooks; the cache is packed here in PyTorch (independent of the
 Triton write kernel, which the M1 GPU test already checked bit-exact). Layers 0 (sliding window 128) and 1 (full),
 sinks, 3 sequences in shuffled 16-token blocks, decode (3D, 4 segments) and a short prefill (2D).
-Variants: LOAD 0/1 x TABLE 0/1 x DOT_BF16 0/1.
+Variants: LOAD 0/1 x TABLE 0/1/2 x DOT_BF16 0/1 (TABLE 2 = fp32 levels).
   - DOT_BF16=0: kernel vs reference with bf16 levels and fp32 math (the interpreter runs dots in fp32).
   - DOT_BF16=1: same, reference with q, levels and P*rms rounded to bf16 as the kernel feeds tl.dot.
 Usage (in the container): TRITON_INTERPRET=1 python test_v2_cpu.py <capture.pt> <codebooks_lm5_rht.pt>"""
@@ -54,7 +54,7 @@ for layer in (0, 1):
         codes, rms = quant(X, CB[layer, side])
         cache[slots // BS, slots % BS, :, :40] = pack(codes)
         sc[slots // BS, slots % BS] = rms
-        lv[side] = (bf(torch.gather(CB[layer, side].unsqueeze(0).expand(T, -1, -1), 2, codes)), rms)
+        lv[side] = (torch.gather(CB[layer, side].unsqueeze(0).expand(T, -1, -1), 2, codes), rms)  # fp32 levels
     tables = lm5_v2_tables(CB[layer])
     sinks = torch.randn(NQH)
     scale = HS ** -0.5 / 64
@@ -64,13 +64,16 @@ for layer in (0, 1):
         segm = None
         if max(q_lens) == 1:
             segm = (torch.empty(sum(q_lens), NQH, 4, HS), torch.empty(sum(q_lens), NQH, 4), torch.empty(sum(q_lens), NQH, 4))
-        for dot_bf16 in (0, 1):
+        for dot_bf16, table in [(d, t) for d in (0, 1) for t in (0, 1, 2)]:
+            lvf = (lambda x: x) if table == 2 else bf  # TABLE 2 keeps fp32 levels
             # reference
             outs, qi, ti = [], 0, 0
             for L, ql in zip(ctx, q_lens):
                 q = Q[qi:qi + ql].float(); qi += ql
                 kl, kr = lv[0][0][ti:ti + L], lv[0][1][ti:ti + L]; vl, vr = lv[1][0][ti:ti + L], lv[1][1][ti:ti + L]; ti += L
-                kl = kl.repeat_interleave(8, 1); vl = vl.repeat_interleave(8, 1)
+                kl = lvf(kl).repeat_interleave(8, 1); vl = lvf(vl).repeat_interleave(8, 1)
+                if dot_bf16:
+                    kl, vl = bf(kl), bf(vl)
                 kr = kr.repeat_interleave(8, 1); vr = vr.repeat_interleave(8, 1)
                 s = torch.einsum("qhd,khd->hqk", q, kl) * scale * kr.T[:, None, :]
                 qpos = torch.arange(L - ql, L)[:, None]; kpos = torch.arange(L)[None, :]
@@ -84,7 +87,7 @@ for layer in (0, 1):
                 outs.append(torch.einsum("hqk,khd->qhd", p, vl))
             ref = torch.cat(outs)
             for load in (0, 1):
-                for table in (0, 1):
+                if True:
                     out = torch.zeros(sum(q_lens), NQH, HS, dtype=torch.float32)
                     lm5_v2_attention(Q, kc, vc, out, cu_seqlens_q=cu, max_seqlen_q=max(q_lens),
                                      seqused_k=torch.tensor(ctx, dtype=torch.int32), softmax_scale=scale,

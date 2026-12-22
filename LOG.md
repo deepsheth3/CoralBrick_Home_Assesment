@@ -1166,3 +1166,67 @@ for like (measured decode read here 0.897 ms vs 1.091 ms on box 2). No model loa
   The bf16 levels (A3) cost accuracy on these max-error metrics, mainly in prefill. Whether that shows up in HumanEval+ /
   recall is untested; an fp32-level table variant (same loads) would isolate it.
 - Not done (user): v2 not wired into the server; no server started. GPU idle at 05:53 UTC (0 MiB, no processes).
+
+### 2026-12-22 ~06:05 UTC: Session 2 plan, predictions and decision rule (before any GPU run)
+- vLLM facts for the server setting (triton_attn.py builder, read on the Mac): on H100 (SM 9.0) max_seqs_64_segments = 0, so the
+  metadata always provides 16 softmax segments (64 only on SM 12.0); seq_threshold_3D = 128 // 8 kv heads = 16 (a CUDA-graph
+  capture size), so decode batches of <= 16 sequences use the 3D path with 16 segments, larger ones the 2D path. The
+  one-sequence sweep winner (64 segments) is therefore not available to the server.
+- Step 1: v2 TABLE=2 = fp32 levels (as the measured kernel), same word loads. CPU interpreter: TABLE=2 with fp32 dot matches
+  its reference to <= 5.2e-7 (results/lm5_v2/test_v2_cpu_table2.log); with bf16 dot untestable on CPU (interpreter bug).
+  Decision rule (user): use fp32 levels if prefill "vs measured" <= 3% AND the decode read stays <= 0.45 ms (one sequence x 64K,
+  the best one-sequence setting); otherwise report both and stop for the user's decision.
+  Prediction: TABLE=2 + tf32 dot: prefill vs measured <= 1% (same arithmetic as the measured kernel up to order), vs exact
+  ~= measured (16.9%); decode 0.36-0.42 ms -> rule met. TABLE=2 + bf16 dot: numerics like bf16 levels (prefill vs measured
+  ~8.6%) -> rule not met by that one.
+- Step 2 prediction (16 sequences x 40K, decode, 16 segments): measured 5-7 ms per call; v2 2-2.5x faster; best tile 64 with
+  4 warps.
+
+### 2026-12-22 06:02-06:03 UTC: Session 2 results (box 3; results/lm5_v2/gpu_v2_s2.log)
+Step 1, accuracy (worst over layers 0/1/21/35):
+| path | kernel | vs measured | vs exact fp32 ref | vs own-math ref |
+|---|---|---|---|---|
+| decode | measured | 0 | 0.0640 | - |
+| decode | v2 bf16 levels + bf16 dot (TABLE 0) | 0.0217 | 0.0727 | 0.0087 |
+| decode | v2 fp32 levels + tf32 dot (TABLE 2, DOT 0) | 0.0011 | 0.0640 | 0.0074 |
+| decode | v2 fp32 levels + bf16 dot (TABLE 2, DOT 1) | 0.0217 | 0.0727 | 0.0087 |
+| prefill | measured | 0 | 0.1694 | - |
+| prefill | v2 bf16 levels + bf16 dot | 0.0872 | 0.2192 | 0.0061 |
+| prefill | v2 fp32 levels + tf32 dot | 0.0030 | 0.1694 | 0.0092 |
+| prefill | v2 fp32 levels + bf16 dot | 0.0872 | 0.2192 | 0.0061 |
+Step 1, speed, one sequence x 64K (ms): decode at the best one-sequence setting (64 seg / tile 32 / 1 warp) | decode at 16 seg /
+tile 64 / 4 warps | prefill 8192 q (tile 64 / 4 warps): measured 0.905 | - | 167.3; bf16 levels 0.344 | 0.394 | 78.1;
+fp32 levels + tf32 0.440 | 0.528 | 125.4; fp32 levels + bf16 dot 0.484 | 0.497 | 387.6.
+Step 2, load-test shape, 16 sequences x 40K, decode, 16 segments (ms): measured 2.420; bf16 levels: tile 32 1.143 (1 warp) /
+1.155 (4), tile 64 1.402 (1) / 1.055 (4); fp32 levels + tf32: tile 32 2.387 / 2.133, tile 64 2.419 / 2.181; fp32 levels + bf16
+dot: tile 32 2.334 / 2.187, tile 64 2.830 / 2.155.
+Verdicts: step 1 prediction for fp32 + tf32: prefill vs measured 0.30% (predicted <= 1%: confirmed), vs exact = measured
+(confirmed), decode 0.440 ms (predicted 0.36-0.42: falsified, slightly slower); fp32 + bf16 dot ~ bf16 levels (confirmed).
+Decision rule: MET by fp32 levels + tf32 dot (0.30% <= 3%; 0.440 <= 0.45 ms, by 0.01 ms). Step 2 prediction: measured 2.42 ms
+(predicted 5-7: falsified), v2 best 1.055 ms = 2.29x (bf16 levels, tile 64, 4 warps: speed-up and setting confirmed), but
+fp32 levels reach only 2.133 ms = 1.13x at this shape. The rule (one-sequence metric) and the load-shape table point different
+ways; wiring done with both formats selectable (OMNI_KV_LM5_V2_LEVELS, default fp32 per the rule); server runs held for the
+user's decision.
+
+### 2026-12-22 06:04-06:06 UTC: Step 3 (wiring) and step 4 (entry-point tests) on box 3 (results/lm5_v2/v2_entry.log)
+- Wiring (patches/*.lm5v2.diff vs the originals, sha256 in patches/*.lm5v2.sha256 and lm5_decode_v2.py.sha256; installed with
+  scripts/lm5/v2/lm5v2_install.sh, which checks originals and results by sha256): OMNI_KV_LM5_V2=1 makes triton_attn pass a third
+  lm5 element (layer name + unsupported features); unified_attention_int4 then sends decode (3D, the metadata's segment count
+  and buffers) and prefill / mixed batches (2D, BLOCK_M 128) to lm5_decode_v2.lm5_v2_attention. Unset = the measured code path
+  (lm5 stays a 2-tuple). Fallback to the measured path, logged once, if alibi / qq_bias / softcap / mm prefix / output scale /
+  chunk lookback / R-SWA / tensor descriptors is active. One log line per layer on v2's first run (variant + knobs).
+  OMNI_KV_LM5_V2_LEVELS = fp32 (default: TABLE 2, tf32 dot, decode tile 32 / 4 warps) or bf16 (TABLE 0, bf16 dot, decode tile
+  64 / 4 warps); prefill tile 64 / 4 warps for both. Write path unchanged.
+- M1 exact checks on the installed v2 build: code mismatches 0, scale 1.4e-7, dequant 2.3e-7, stock int4 write 0 bytes /
+  attention 0 elements differ.
+- Entry-point tests (layers 0/1/21/35; sequences 300/77/513/129; decode = 3D, prefill, mixed = decode rows interleaved with
+  prefill rows; worst over layers):
+  | levels | case | switch unset: elements != measured | fallback (R-SWA): elements != measured | v2 vs own math | v2 vs measured |
+  |---|---|---|---|---|---|
+  | fp32 | decode / prefill / mixed | 0 / 0 / 0 | 0 / 0 / 0 | 0.0074 / 0.0103 / 0.0076 | 0.0023 / 0.0051 / 0.0055 |
+  | bf16 | decode / prefill / mixed | 0 / 0 / 0 | 0 / 0 / 0 | 0.0087 / 0.0094 / 0.0063 | 0.0304 / 0.1152 / 0.0499 |
+  fp32 prefill vs own math is 1.03% (own-math reference is fp32; the kernel's dot runs as tf32), just over the 1% used for
+  variant selection; vs the measured kernel it is 0.5%.
+- Not testable without a server: triton_attn building the third lm5 element from real layers and metadata; CUDA-graph capture
+  and replay of the v2 decode launch; the real segment buffers and seq_threshold_3D; scheduler-formed mixed / chunked-prefill
+  batches with prefix-cache hits; the one-time log lines; end-to-end speed and accuracy.
