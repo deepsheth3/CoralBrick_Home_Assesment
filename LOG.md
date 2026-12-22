@@ -705,3 +705,4 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   5 bits) are what move the codec from 1/40 to 20/40 to 31/40.
 
 ### 2026-12-22 01:21 UTC: Codec study report table: results/omni_report.md (scripts/omni/report_table.py) + results/omni_sweep/per_layer.md
+- 01:21 UTC: original vllm flash_attn.py restored after the codec study; sha256 2bddc72b371695098a67836f1746264dca1a4cc50c74ba87fe1a6e6e43d38427 verified OK (0 OMNI references). site-packages/omni_kv.py left in place (not imported when the hook is absent). Run F (real int4 + skip 21 16 19 25) starting on the stock file.
