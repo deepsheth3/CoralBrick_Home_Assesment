@@ -1,0 +1,37 @@
+--- flash_attn.py.orig
++++ flash_attn.py
+@@ -3,9 +3,15 @@
+ """Attention layer with FlashAttention."""
+ 
+ import copy
++import os as _omni_os
+ import functools
+ from dataclasses import dataclass
+ from typing import Any, ClassVar
++
++# OMNI_KV_MODE hook (simulated KV quantization study); unset = stock code path
++_OMNI_KV_MODE = _omni_os.environ.get("OMNI_KV_MODE") or None
++if _OMNI_KV_MODE:
++    import omni_kv as _omni_kv
+ 
+ import numpy as np
+ import torch
+@@ -1329,6 +1335,9 @@
+             # Profiling run.
+             return output.fill_(0)
+ 
++        if _OMNI_KV_MODE:
++            _omni_kv.observe_query(layer, query, attn_metadata.num_actual_tokens)
++
+         attn_type = self.attn_type
+ 
+         # IMPORTANT!
+@@ -1546,6 +1555,8 @@
+         # and value[:num_actual_tokens] because the reshape_and_cache_flash
+         # op uses the slot_mapping's shape to determine the number of
+         # actual tokens.
++        if _OMNI_KV_MODE:
++            key, value = _omni_kv.apply(layer, key, value, slot_mapping.shape[0])
+         reshape_and_cache_flash(
+             key,
+             value,

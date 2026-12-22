@@ -557,3 +557,27 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   inside it. The log showed OffloadingConnector + CPUOffloadingSpec created and GPU KV 512,697 tokens before the failure.
 - Change (within the 200 GB cap): --kv-offloading-size 186 -> 56 (GiB; largest round size that fits /dev/shm with headroom).
   56 GiB holds ~2.9M FP8 tokens (~20 KB/token), more than the ~0.6M tokens of the 16 sessions at full context. Prediction unchanged.
+
+## KV codec study: OmniStack-RS (user's codec), simulated in vLLM (user request, 2026-12-21 ~16:00 PST)
+- Codec source: https://github.com/deepsheth3/OmniStack-RS (cloned on the Mac at commit 92375e7; omnistack_rs/ copied to
+  /workspace/omni/OmniStack-RS). Ported to PyTorch exactly: normalized WHT (kernels/hadamard.py), nearest-centroid INT4 on a
+  sorted 16-entry Lloyd-Max codebook with no per-token scale (quantization/codebook.py, kernels/quantize.py), 1-bit
+  Rademacher QJL residual as a reconstruction: x_hat = dq + (b @ G) * ||e|| * sqrt(2/pi) / head_dim, b = sign(G e),
+  G seeded (user_id % 1024) ^ head_idx (quantization/qjl.py, kernels/quantize.py _batch_qjl_*). The repo's QJL is already a
+  linear reconstruction, so <q, x_hat> is linear in q by construction.
+- gpt-oss head_dim is 64 (repo hardcodes HEAD_DIM = 128). Bits/element at head_dim 64 as the repo stores them: INT4 4.0;
+  QJL adds 64 sign bits + a float32 norm per 64-element vector = +1.5 -> full codec 5.5 bits/element (4.75 is the
+  head_dim-128 figure). G is generated once on CPU from the repo seed (the repo draws it on the tensor's device).
+- Unit test (Gaussian, dim 64, /workspace/omni/test_omni_kv.py, port vs repo functions with HEAD_DIM constants set to 64):
+  max abs diff 1.7e-6 (no QJL) and 1.9e-6 (QJL). omni_noqjl 4.00 bits rel MSE 0.0095, IP rel RMSE 0.098; omni + QJL 5.50
+  bits rel MSE 0.0073 (-23%), IP rel RMSE 0.086; vLLM-int4 mirror 4.50 bits rel MSE 0.0083, IP rel RMSE 0.091.
+- vLLM patch: vllm/v1/attention/backends/flash_attn.py, original sha256 2bddc72b371695098a67836f1746264dca1a4cc50c74ba87fe1a6e6e43d38427
+  saved as patches/flash_attn.py.orig (+ .sha256) and patches/flash_attn.py.diff. Three insertions, all inert unless
+  OMNI_KV_MODE is set: import, a query observer in forward() (capture only), and key/value = omni_kv.apply(...) right before
+  reshape_and_cache_flash in do_kv_cache_update. Module: site-packages/omni_kv.py (copy in /workspace/omni and scripts/).
+  Stock import verified (mode None). CPU smoke test of every mode passed (/workspace/omni/smoke_omni_kv.py).
+- int4_uniform mirrors vLLM int4_per_token_head from its source (RHT signs seed 0x9E3779B9, asymmetric per-(token, head) INT4,
+  zero-point in the scale's low mantissa bits).
+- Run A hypothesis/threshold (logged before the run): identity mode (hook active, K/V unchanged) reproduces stock BF16:
+  long-context exact match vs BF16 run 1 near the floor (31/40). Calibration capture of q/k/v from the prefill of 4 prompts
+  NOT in the test sets (configs/omni_calib_prompts.tsv), capture switched by a flag file, eager prefill only.
