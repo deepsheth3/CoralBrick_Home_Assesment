@@ -697,3 +697,11 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Config results/omni_sweep/cfg_omni_repo.json: per-head codebooks pooled over layers and K/V, lm4, QJL on K and V, no fixes;
   5.5 bits/elem -> computed capacity 2.91x. Offline error 2.1x omni_best's (score 0.174 vs 0.082).
 - Hypothesis: FAIL (recall v2 <= 22/40), worse than omni_best's 20/40.
+
+### 2026-12-22 01:16-01:20 UTC: Run C: omni_repo (codec exactly as in the repo), recall v2 (results/20261222-0116-vllm-kvladder-omni-repo/) - FAIL
+- Recall v2 1/40 (by bucket 1/16, 0/14, 0/10; by depth 0/13, 0/9, 1/18); 32/40 hit the 64-token limit. The reasoning is on task
+  ("We need to output the 10-character code from the line NOTE-781 ...") but the recalled codes are wrong. Startup 130 s; Harmony 2.
+- Verdict: hypothesis confirmed (FAIL, worse than omni_best 20/40). The fixes (per-layer codebooks, then the per-vector scale and
+  5 bits) are what move the codec from 1/40 to 20/40 to 31/40.
+
+### 2026-12-22 01:21 UTC: Codec study report table: results/omni_report.md (scripts/omni/report_table.py) + results/omni_sweep/per_layer.md

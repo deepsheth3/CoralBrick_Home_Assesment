@@ -1,0 +1,6 @@
+label=omni-repo flags= startup_s=130 healthy=1
+(EngineCore pid=49039) INFO 12-22 01:17:29 [utils.py:415]   attention |    36 | FLASH_ATTN                                        | model.layers.[0-35].attn.attn
+(EngineCore pid=49039) INFO 12-22 01:17:31 [gpu_worker.py:866] Available KV cache memory: 14.06 GiB
+(EngineCore pid=49039) INFO 12-22 01:18:25 [kv_cache_utils.py:1218] GPU KV cache size: 249,985 tokens, Maximum concurrency for 131,072 tokens per request: 1.91x
+(EngineCore pid=49039) INFO 12-22 01:18:25 [extensible_kv_cache.py:546] Extended KV cache to 4400 blocks (9.67 GiB).
+gpu_mem_after_MiB=0
