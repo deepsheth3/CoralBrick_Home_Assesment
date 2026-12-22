@@ -3,9 +3,10 @@ For layer 1 (full attention) and layer 0 (window 128), 3D decode and 2D prefill:
  A: LM5 kernel vs exact fp32 reference (as in test_lm5)
  B: LM5 kernel vs reference with Q_rot, K levels, P*v_scale and V levels rounded to tf32 like tl.dot's default
  C: STOCK int4 kernel vs exact fp32 reference over the stock-dequantized K/V (same harness)
-Usage: diag_lm5.py <patched int4 .py> <capture.pt> <codebooks.pt>"""
+Usage: diag_lm5.py <patched int4 .py> <capture.pt> <codebooks.pt> [layers, default 1,0]"""
 import sys
 import torch
+LAYERS = [int(x) for x in sys.argv[4].split(",")] if len(sys.argv) > 4 else [1, 0]
 sys.argv = [sys.argv[0], sys.argv[1], sys.argv[1], sys.argv[2], sys.argv[3], "cuda"]
 src = open("/workspace/lm5/test_lm5.py").read().split("worst = {}")[0]  # helpers only
 exec(src)
@@ -37,7 +38,7 @@ def ref_rot(Qrot, kl, ks, vl, vs, ctx_lens, q_lens, scale, sinks, window, round_
     return new.single_rht(o, inverse=True) / 64
 
 
-for layer in (1, 0):
+for layer in LAYERS:
     cb, thr = new.lm5_layer_tables(layer, dev)
     window = 128 if layer % 2 == 0 else 0
     ctx_lens = [300, 77, 513]; T = sum(ctx_lens)

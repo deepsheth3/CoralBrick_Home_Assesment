@@ -1,5 +1,5 @@
 --- /workspace/takehome/patches/triton_attn.py.orig	2026-12-22 02:14:17.140492983 +0000
-+++ /workspace/lm5/triton_attn.py	2026-12-22 02:21:17.540183836 +0000
++++ /workspace/lm5/triton_attn.py	2026-12-22 03:22:30.648644746 +0000
 @@ -2,6 +2,7 @@
  # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
  """High-Performance Triton-only Attention layer."""
@@ -17,11 +17,12 @@
          scale_bytes = get_dtype_size(torch.float32)
          content = (hs_k + hs_v) * get_dtype_size(spec.dtype) + 2 * scale_bytes
          return replace(spec, state_content_bytes=content)
-@@ -410,6 +413,22 @@
+@@ -410,6 +413,27 @@
      # Per-token-head quant: scale views carved from inline head padding.
      _k_scale_cache: torch.Tensor | None = None
      _v_scale_cache: torch.Tensor | None = None
 +    _lm5_tables: tuple | None = None
++    _lm5_write_logged: bool = False
 +
 +    def _lm5(self, layer: torch.nn.Module, device: torch.device) -> tuple | None:
 +        """OMNI_KV_LM5: this layer's (levels, thresholds), loaded once."""
@@ -33,14 +34,18 @@
 +            from vllm.model_executor.models.utils import extract_layer_index
 +            from vllm.v1.attention.ops.int4_per_token_head import lm5_layer_tables
 +
-+            self._lm5_tables = lm5_layer_tables(
-+                extract_layer_index(layer.layer_name), device
++            idx = extract_layer_index(layer.layer_name)
++            self._lm5_tables = lm5_layer_tables(idx, device)
++            logger.info(
++                "OMNI_KV_LM5 tables loaded: layer %d (%s), levels %s, thresholds %s, file %s",
++                idx, layer.layer_name, tuple(self._lm5_tables[0].shape),
++                tuple(self._lm5_tables[1].shape), os.environ["OMNI_KV_LM5"],
 +            )
 +        return self._lm5_tables
  
      def _ensure_scale_caches(self, kv_cache: torch.Tensor) -> None:
          """Extract per-head scale views from the padded content dimension.
-@@ -743,6 +762,7 @@
+@@ -743,6 +767,7 @@
              kv_quant_mode=self._kv_quant_mode,
              k_scale_cache=k_scale_cache,
              v_scale_cache=v_scale_cache,
@@ -48,11 +53,20 @@
              chunk_lookback=self.chunk_lookback,
              use_td=self.use_td,
              mm_prefix_clamp_sliding_window=getattr(
-@@ -841,6 +861,7 @@
+@@ -841,7 +866,16 @@
                  v_scale_cache,
                  slot_mapping,
                  kv_quant_mode=self._kv_quant_mode,
 +                lm5=self._lm5(layer, kv_cache.device),
              )
++            if self._lm5_tables is not None and not self._lm5_write_logged:
++                self._lm5_write_logged = True
++                logger.info(
++                    "OMNI_KV_LM5 write kernel first run: layer %s, %d tokens, "
++                    "%d B per (token, kv head) entry (K %d B + V %d B incl. fp32 scale)",
++                    layer.layer_name, key.shape[0], kv_cache.shape[-1],
++                    key_cache.shape[-1], value_cache.shape[-1],
++                )
              return
          # For decoder and cross-attention, use KV cache as before.
+         # (B, H, N, 2*hs) -> ((B, N, H, hs), (B, N, H, hs))

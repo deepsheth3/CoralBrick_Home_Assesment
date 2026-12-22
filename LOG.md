@@ -830,3 +830,60 @@ M2 server start (layers, backend, KV capacity); M3 HumanEval+ and recall v2 vs r
   the read/write path loads the codebook file named by the switch on first use (it would fail with no path), 0 errors in server.log.
   (/proc/59094/environ does not list OMNI_KV_LM5; it only shows the environment at exec, so it is not evidence either way.)
 - Verdict M2: hypothesis confirmed (36/36 TRITON_ATTN int4_per_token_head; 766,887 vs predicted ~764K, inside 760-800K).
+
+### 2026-12-22 02:32-03:09 UTC: Packed LM5 KV, milestone 3 (first attempt, interrupted): results/20261222-0229-vllm-kvladder-lm5-packed/
+- HumanEval+ 144 / 134 (run G 147 / 141, G repeat 145 / 135; BF16 150, 148 / 140, 136). Completed before the interruption.
+- Recall v2 did NOT complete: the container restarted (PID 1 started 03:20:02 UTC; ssh refused ~03:08-03:20; server.log ends
+  03:09:18 mid-request; no cause visible on the box; /workspace survived, tmux sessions and the server did not).
+  Partial 27/37 (20-32K 13/16, 32-64K 11/14, 64-120K 3/7); run G on the same 37 prompts: 29/37. Missing 3 (all 64-120K; G had 2
+  of them right), so the final would be 27-30: no verdict possible. Folder backed up to the Mac (backup_run.sh).
+- Observed: recall is much slower than in the simulated runs (37 prompts in ~27 min vs ~5 min): prefill of 20-120K prompts runs
+  through the Triton packed kernel instead of FlashAttention. Measured properly in M4.
+
+### 2026-12-22 03:21 UTC: diag_lm5.py for layers 21 and 35 (user item 2; results/lm5/diag_21_35.log), same columns as before
+| layer / path | LM5 vs exact fp32 ref | LM5 vs ref with the kernel's own rounding | exact refs: bf16 rotated q vs original | STOCK int4 vs exact fp32 ref |
+|---|---|---|---|---|
+| 21 3D decode | 0.066 (mean 0.024) | 0.0087 (mean 0.0044) | 0.067 | 0.110 (mean 0.020) |
+| 21 2D prefill | 0.170 (mean 0.028) | 0.0187 (mean 0.0051) | 0.174 | 0.115 (mean 0.024) |
+| 35 3D decode | 0.037 (mean 0.015) | 0.0048 (mean 0.0036) | 0.037 | 0.017 (mean 0.014) |
+| 35 2D prefill | 0.056 (mean 0.015) | 0.0082 (mean 0.0036) | 0.056 | 0.055 (mean 0.014) |
+- Same pattern as layers 0 and 1: the gap to the exact reference equals the gap that the bf16 rounding of the rotated query alone
+  makes (column 3); stock int4 has gaps of the same size. Layer 21 (the worst layer in the codec study) is the largest: the
+  kernel's own-math agreement is 1.9% max there (0.5-0.9% elsewhere), mean <= 0.5% everywhere.
+
+### 2026-12-22 03:22 UTC: Milestone 3 recall re-run: hypotheses before the run (one change: one-time log lines, user item 1)
+- Installed triton_attn.py now also logs once per layer "OMNI_KV_LM5 tables loaded: layer N ..., levels (2, 8, 32), thresholds
+  (2, 8, 32), file ..." and "OMNI_KV_LM5 write kernel first run: ... 88 B per (token, kv head) entry (K 44 B + V 44 B incl. fp32
+  scale)". Logging only; no change to the kernels.
+- Run: fresh server, recall v2 only (HumanEval+ kept from the first attempt). Hypotheses: (1) 36 "tables loaded" and 36 "write
+  kernel first run" lines, 88 B; (2) the 37 prompts already answered give the same 37 answers (fresh-server determinism held
+  for G and its repeat, 40/40 identical text); (3) final recall within noise of G's 31/40.
+
+### 2026-12-22 03:47 UTC: Step 2b (user): hypothesis logged before the run
+- Config: lm5-packed + --kv-cache-dtype-skip-layers sliding_window (vLLM accepts attention-type names here, config/cache.py:298):
+  18 sliding-window layers BF16 on FLASH_ATTN, 18 full-attention layers packed LM5 on TRITON_ATTN.
+- Hypothesis (user): KV capacity about 10% lower than 766,887 (around 690K tokens); cold TTFT and decode clearly faster.
+  Precedent: fp8 + skip sliding_window measured 1.80x vs fp8's 2.00x of BF16 (-10%); run F's collapse came from skipping
+  layers by index inside the full-attention group, which this does not do.
+- If it holds: this config becomes the base for steps 3-5, with recall v2 re-checked at the end.
+- M4 single-request subset: configs/accuracy_longctx_m4_12.tsv (sha256 4ff98f73...), scripts/lm5/pick_m4_subset.py, seed
+  20261222, 4 per bucket by real prompt_tokens of the stock-now run. Existing rows on those 12 (scripts/lm5/speed_table.py;
+  cold TTFT = first streamed chunk of any kind):
+| run | TTFT 20-32K (s) | TTFT 32-64K (s) | TTFT 64-120K (s) | decode 20-32K (tok/s) | decode 32-64K (tok/s) | decode 64-120K (tok/s) | n |
+|---|---|---|---|---|---|---|---|
+| BF16 FlashAttention (stock-now, 00:38) | 0.93 | 2.21 | 5.57 | 207 | 192 | 177 | 12 |
+| BF16 FlashAttention (run 3 cold, 20:53) | 0.97 | 3.92 | 6.63 | 208 | 192 | 176 | 12 |
+| BF16 Triton (23:17) | 2.31 | 8.07 | 24.37 | 167 | 131 | 95 | 12 |
+| int4_per_token_head (22:39) | 3.62 | 13.11 | 39.64 | 129 | 105 | 79 | 12 |
+
+### 2026-12-22 03:22-03:47 UTC: M3 recall re-run (results/20261222-0322-vllm-kvladder-lm5-packed-recall/): interrupted at 33/40
+- Startup 156 s; 36/36 "OMNI_KV_LM5 tables loaded" lines and 36/36 "OMNI_KV_LM5 write kernel first run ... 88 B per (token, kv
+  head) entry (K 44 B + V 44 B incl. fp32 scale)" lines in server.log; KV 766,887 tokens. Hypothesis (1) confirmed.
+- Stopped at 33/40 when the user paused the instance (~03:47 UTC; container start 03:49:40). Cause of the 03:08-03:20 outage
+  still not determined.
+- Determinism: the 33 prompts answered in both attempts have identical answer text (33/33). Hypothesis (2) confirmed.
+  Re-run 26/33; first attempt 26 on the same 33; run G 26 on the same 33. Both attempts together: 27/37 answered; G 29 on those 37.
+- Not yet answered: b1f03c34/t99, 1d10ca91/t165, 0bec75d0/t104 (all 64-120K; G: wrong, right, right).
+- Next: given 73/73 identical answers across fresh-server repeats (G vs repeat 40/40, these two attempts 33/33), the 3 missing
+  prompts are run alone on a fresh server (same config, same script) instead of a third 30-minute full run; the final recall is
+  the union. Logged as a methodology choice.
