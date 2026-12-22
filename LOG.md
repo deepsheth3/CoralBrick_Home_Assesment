@@ -686,3 +686,14 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 ### Run D hypothesis (logged before the run): int4_uniform simulation, recall v2 only
 - Config OMNI_KV_MODE=int4_uniform (mirror of vLLM int4_per_token_head), on FLASH_ATTN with BF16 storage.
 - Hypothesis: the simulation reproduces the real int4 run: recall v2 close to 13/40 (real int4_per_token_head).
+
+### 2026-12-22 01:11-01:15 UTC: Run D: int4_uniform simulation, recall v2 (results/20261222-0111-vllm-kvladder-omni-int4-uniform/)
+- Recall v2 17/40 (real int4_per_token_head 13/40); by bucket 8/16, 6/14, 3/10 (real 7/16, 4/14, 2/10); by depth 0.1 2/13,
+  0.5 3/9, 0.9 12/18 (real 2/13, 2/9, 9/18). Per-prompt agreement with the real run 24/40; correct in both 7. Startup 141 s.
+- Verdict: confirmed within limits: the simulation reproduces the real int4's failing regime and depth pattern (both FAIL),
+  ~4 prompts more optimistic (the real kernel also runs on TRITON_ATTN, which by itself changes outputs).
+
+### Run C hypothesis (logged before the run): omni_repo (codec exactly as in the repo), recall v2 only
+- Config results/omni_sweep/cfg_omni_repo.json: per-head codebooks pooled over layers and K/V, lm4, QJL on K and V, no fixes;
+  5.5 bits/elem -> computed capacity 2.91x. Offline error 2.1x omni_best's (score 0.174 vs 0.082).
+- Hypothesis: FAIL (recall v2 <= 22/40), worse than omni_best's 20/40.
