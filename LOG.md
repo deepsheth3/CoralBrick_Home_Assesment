@@ -593,3 +593,11 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   investigated. Nothing queued uses this config.
 - Verdict (a) prefix-cache hit > 90%: confirmed (97.4% incl. host). (b) TTFT p90 <= 2 s and ITL p90 <= 25 ms: falsified
   (2,406 ms, 42.0 ms). Goodput +27% vs Run C, but with idle stalls.
+
+### 2026-12-22 00:25-00:27 UTC: Run A, first attempt FAILED (my driver bugs) (folder suffix -FAILED-driverbug)
+- Server start fine (identity mode, FLASH_ATTN on 36 layers, KV 256,348 tokens, healthy in 121 s).
+- Bug 1: runA.sh passed each calibration prompt (hundreds of KB of JSON) as a command-line argument: "Argument list too long";
+  none of the 4 prompts was sent. Bug 2: the dump request then hit omni_kv._maybe_dump with empty lists:
+  "ValueError: torch.cat(): expected a non-empty list of Tensors" inside the engine -> EngineDeadError; long-context set not run.
+- Fixes: prompts sent by Python reading the JSONL file; dump skips empty lists and never raises (errors go to
+  /workspace/omni/capture_error.txt). Relaunched 00:28 UTC.

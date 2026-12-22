@@ -6,18 +6,20 @@ rm -f $O/capture_on $O/capture_dump $O/capture.pt
 cd $T && OMNI_KV_MODE=identity ./scripts/ladder_rung.sh omni-identity hold || exit 1
 RUN=$(ls -d $T/results/*-vllm-kvladder-omni-identity | tail -1)
 echo "run dir $RUN"; grep -c "OMNI_KV_MODE=identity" $RUN/omni_env.txt
-send() { python3 - "$1" <<'EOF'
+send_file() { python3 - "$1" <<'EOF'
 import json, sys, urllib.request
-body = json.loads(sys.argv[1])
-r = json.load(urllib.request.urlopen(urllib.request.Request("http://localhost:8000/v1/chat/completions",
-    json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=900))
-print("prompt_tokens", r["usage"]["prompt_tokens"], "completion", r["usage"]["completion_tokens"])
+for line in open(sys.argv[1]):
+    body = json.loads(line)
+    r = json.load(urllib.request.urlopen(urllib.request.Request("http://localhost:8000/v1/chat/completions",
+        json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=900))
+    print("prompt_tokens", r["usage"]["prompt_tokens"], "completion", r["usage"]["completion_tokens"], flush=True)
 EOF
 }
 touch $O/capture_on
-while IFS= read -r line; do send "$line"; done < $O/calib_prompts.jsonl
+send_file $O/calib_prompts.jsonl
 touch $O/capture_dump
-send '{"model": "/workspace/models/gpt-oss-120b", "messages": [{"role": "user", "content": "Say ok."}], "max_tokens": 4}'
+echo '{"model": "/workspace/models/gpt-oss-120b", "messages": [{"role": "user", "content": "Say ok."}], "max_tokens": 4}' > $O/dump_req.jsonl
+send_file $O/dump_req.jsonl
 sleep 2; rm -f $O/capture_on
 ls -la $O/capture.pt && [ ! -f $O/capture_dump ] && echo "capture saved"
 cp $T/configs/omni_calib_prompts.tsv $RUN/

@@ -124,8 +124,11 @@ def _capturing():
 
 def _maybe_dump():
     if os.path.exists(f"{DIR}/capture_dump"):
-        out = {l: {k: torch.cat(v) for k, v in d.items()} for l, d in _CAP.items()}
-        torch.save(out, f"{DIR}/capture.pt")
+        try:   # never let calibration bookkeeping take down the engine
+            out = {l: {k: torch.cat(v) for k, v in d.items() if v} for l, d in _CAP.items()}
+            torch.save(out, f"{DIR}/capture.pt")
+        except Exception as e:  # noqa: BLE001
+            open(f"{DIR}/capture_error.txt", "w").write(repr(e))
         os.remove(f"{DIR}/capture_dump")
 
 
