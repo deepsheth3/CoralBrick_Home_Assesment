@@ -1,0 +1,6 @@
+53d01619 turn  23 prompt  25814 out 128 ttft 10.492s decode 88.8 tok/s
+c90f45c5 turn  47 prompt  52433 out 128 ttft 12.458s decode 61.7 tok/s
+1d10ca91 turn 165 prompt  92072 out  67 ttft 37.789s decode 42.7 tok/s
+bucket 20-32K: n=1 median decode 88.8 tok/s
+bucket 32-64K: n=1 median decode 61.7 tok/s
+bucket 64-120K: n=1 median decode 42.7 tok/s

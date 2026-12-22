@@ -1,0 +1,25 @@
+| bf16 flash-attn v3 | prefill read 8192 q x 64K ctx | 16.675 |
+| bf16 flash-attn v3 | decode read 1 q x 64K ctx | 0.100 |
+===TEST
+layer 0 done
+layer 1 done
+layer 21 done
+layer 35 done
+code mismatches: 0
+code mismatch max |delta|: 0
+scale max rel diff: 1.41e-07
+dequant max rel diff (matching codes): 2.34e-07
+attention max abs err / max |out| (3D decode): 0.0641
+attention max abs err / max |out| (2D): 0.168
+stock write: bytes differing (patched vs original): 0
+stock attention: elements differing (patched vs original): 0
+===DIAG
+layer 1 3D decode: A lm5 vs fp32 ref max 0.0447 mean 0.02262 | B lm5 vs tf32-emulated ref max 0.0077 mean 0.00373 | B32 rotated fp32 ref vs A max 0.0409 mean 0.02234 | C stock vs fp32 ref max 0.0396 mean 0.02135
+layer 1 2D prefill: A lm5 vs fp32 ref max 0.0576 mean 0.01832 | B lm5 vs tf32-emulated ref max 0.0047 mean 0.00344 | B32 rotated fp32 ref vs A max 0.0582 mean 0.01825 | C stock vs fp32 ref max 0.0688 mean 0.01785
+layer 0 3D decode: A lm5 vs fp32 ref max 0.0491 mean 0.01468 | B lm5 vs tf32-emulated ref max 0.0074 mean 0.00322 | B32 rotated fp32 ref vs A max 0.0528 mean 0.01447 | C stock vs fp32 ref max 0.0334 mean 0.01407
+layer 0 2D prefill: A lm5 vs fp32 ref max 0.0724 mean 0.01177 | B lm5 vs tf32-emulated ref max 0.0091 mean 0.00303 | B32 rotated fp32 ref vs A max 0.0724 mean 0.01155 | C stock vs fp32 ref max 0.0651 mean 0.01226
+layer 21 3D decode: A lm5 vs fp32 ref max 0.0640 mean 0.02327 | B lm5 vs tf32-emulated ref max 0.0087 mean 0.00431 | B32 rotated fp32 ref vs A max 0.0640 mean 0.02335 | C stock vs fp32 ref max 0.1098 mean 0.02011
+layer 21 2D prefill: A lm5 vs fp32 ref max 0.1694 mean 0.02789 | B lm5 vs tf32-emulated ref max 0.0183 mean 0.00507 | B32 rotated fp32 ref vs A max 0.1739 mean 0.02777 | C stock vs fp32 ref max 0.1124 mean 0.02330
+BLOCK_M 16: 0.91 ms/call
+BLOCK_M 128: 0.62 ms/call
+elements differing 16 vs 128: 5753 of 3645440

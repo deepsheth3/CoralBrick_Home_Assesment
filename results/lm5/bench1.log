@@ -1,0 +1,20 @@
+| format | call | ms |
+|---|---|---|
+| lm5 | write 8192 tok (RHT + kernel) | 0.907 |
+| lm5 | write 8192 tok (kernel only) | 0.386 |
+| int4 | write 8192 tok (RHT + kernel) | 0.706 |
+| int4 | write 8192 tok (kernel only) | 0.173 |
+| lm5 | prefill read 8192 q x 64K ctx, BLOCK_M 16 | 970.502 |
+| lm5 | prefill read 8192 q x 64K ctx, BLOCK_M 32 | 714.548 |
+| lm5 | prefill read 8192 q x 64K ctx, BLOCK_M 64 | 263.373 |
+| lm5 | prefill read 8192 q x 64K ctx, BLOCK_M 128 | 163.376 |
+| lm5 | decode read 1 q x 64K ctx (3D) | 1.091 |
+| int4 | prefill read 8192 q x 64K ctx, BLOCK_M 16 | 188.664 |
+| int4 | prefill read 8192 q x 64K ctx, BLOCK_M 32 | 215.296 |
+| int4 | prefill read 8192 q x 64K ctx, BLOCK_M 64 | 128.328 |
+| int4 | prefill read 8192 q x 64K ctx, BLOCK_M 128 | 97.536 |
+| int4 | decode read 1 q x 64K ctx (3D) | 0.889 |
+| bf16 triton | prefill read 8192 q x 64K ctx | 112.011 |
+| bf16 flash-attn | prefill read 8192 q x 64K ctx | failed: RuntimeError: mha_fwd, /workspace/.deps/vllm-flash-attn-src/hopper/flash_api.cpp:1250, We only support bf16 dtype  |
+| bf16 triton | decode read 1 q x 64K ctx | 0.490 |
+| bf16 flash-attn | decode read 1 q x 64K ctx | failed: RuntimeError: mha_fwd, /workspace/.deps/vllm-flash-attn-src/hopper/flash_api.cpp:1250, We only support bf16 dtype  |

@@ -1,4 +1,4 @@
---- /workspace/takehome/patches/triton_attn.py.orig	2026-12-22 02:14:17.140492983 +0000
+--- patches/triton_attn.py.orig	2026-12-22 02:14:17.140492983 +0000
 +++ /workspace/lm5/triton_attn.py	2026-12-22 03:22:30.648644746 +0000
 @@ -2,6 +2,7 @@
  # SPDX-FileCopyrightText: Copyright contributors to the vLLM project

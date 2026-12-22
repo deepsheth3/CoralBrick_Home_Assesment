@@ -916,3 +916,113 @@ M2 server start (layers, backend, KV capacity); M3 HumanEval+ and recall v2 vs r
   G, all of it in the 64-120K bucket (4/10 vs 6/10). By the codec thresholds: PARTIAL (base 144 < 146; recall 28 >= 28).
   By the user's gate for the precision test (recall < 28 or base < 143): not triggered, so no fp16/fp32-dot experiment; the
   speed plan proceeds.
+
+### 2026-12-22 04:03-04:19 UTC: Steps 2 and 2b results (3-prompt probe; cold TTFT = first streamed chunk; prompts 25,814 / 52,433 / 92,072 tokens)
+| run | TTFT (s) | decode (tok/s) | KV tokens |
+|---|---|---|---|
+| BF16 FlashAttention (00:38, existing) | 0.91 / 2.27 / 5.29 | 207 / 192 / 177 | 256,348 |
+| BF16 Triton (23:17, existing) | 2.15 / 7.63 / 24.46 | 167 / 129 / 96 | - |
+| int4_per_token_head (22:39, existing) | 3.37 / 12.49 / 38.50 | 128 / 104 / 81 | 934,037 |
+| lm5-packed (results/20261222-0403-vllm-kvladder-lm5-packed-probe3) | 16.04 / 61.04 / 185.37 | 89 / 61 / 43 | 766,887 |
+| lm5 + skip sliding_window (results/20261222-0409-vllm-kvladder-lm5-packed-swa-probe3) | 20.32 / 65.56 / 186.56 | 100 / 66 / 45 | 456,222 |
+- Step 2 prediction falsified: prefill is ~5x int4 (not 1.2-1.5x) and ~35x FlashAttention at 92K; decode 53-70% of int4.
+  36/36 LM5 table + write lines, 0 errors.
+- Step 2b hypothesis falsified: capacity -40.5% (456,222, not ~690K; 18 FLASH_ATTN BF16 + 18 TRITON_ATTN LM5 layers, 9.81 GiB,
+  startup 262 s), TTFT not faster (full-attention layers dominate prefill), decode +4-12%. Not adopted as the base. 18/18 LM5
+  lines, 0 errors. Why the mixed page sizes (88 B vs 256 B per token-head) cost 40% here, when fp8 + skip sliding_window cost
+  10%, is not determined.
+- 04:20 UTC: step 3 benchmark started (scripts/lm5/bench_lm5.py; synthetic 64K context; write / 2D prefill read with BLOCK_M
+  16-128 / 3D decode read; lm5 vs int4 vs BF16 Triton / FlashAttention). Patched copy gained OMNI_KV_PREFILL_BLOCK_M
+  (multi-query batches only; unset = stock); not installed.
+
+### 2026-12-22 04:20-04:27 UTC: Step 3: where LM5 loses time vs int4 (scripts/lm5/bench_lm5.py, fa_ref.py; results/lm5/bench1.log, step3_check.log)
+Synthetic cache, one sequence, 64K context, gpt-oss shapes (64 q / 8 kv heads, head 64, block 16, full attention, sinks), ms per call:
+| call | lm5 | int4 | BF16 Triton | BF16 FlashAttention v3 |
+|---|---|---|---|---|
+| write 8192 tokens: RHT + kernel / kernel only | 0.907 / 0.386 | 0.706 / 0.173 | - | - |
+| prefill read 8192 q x 64K, BLOCK_M 16 (stock tile) | 970.5 | 188.7 | 112.0 | 16.7 |
+| prefill read, BLOCK_M 32 / 64 / 128 | 714.5 / 263.4 / 163.4 | 215.3 / 128.3 / 97.5 | - | - |
+| decode read 1 q x 64K (3D) | 1.091 | 0.889 | 0.490 | 0.100 |
+- The loss is the 2D prefill read (5.1x int4 at the stock tile; matches the probe's ~5x TTFT). Write path < 1 ms per 8K-token
+  chunk per layer: negligible. Decode read 1.23x int4.
+- Fix kept: LM5 prefill/mixed batches use BLOCK_M 128 (16 query tokens per program instead of 2): 970 -> 163 ms (5.9x), faster
+  than stock int4 at its own tile. LM5 only (int4_per_token_head.py LM5_PREFILL_BLOCK_M), so stock int4 is untouched.
+- M1 after the fix: codes 0 mismatches, scale 1.4e-7, dequant 2.3e-7; stock write 0 bytes differ, stock attention 0 elements
+  differ. Own-math agreement (diag B, layers 1, 0, 21): max 0.0047-0.0183, mean 0.0030-0.0051 (unchanged in size).
+  tile_check.py: the tile is applied (0.91 -> 0.62 ms on the M1-size case); 5,753 of 3,645,440 outputs (0.16%) differ between
+  BLOCK_M 16 and 128 (MMA shape; rounding level).
+- Even at BLOCK_M 128, LM5 prefill is ~10x FlashAttention (163 vs 16.7 ms): step 4 (unpack once + FlashAttention) targets this.
+- 04:27 UTC: installed (BLOCK_M 128 for LM5). Step 5 probe after step 3: prediction: TTFT ~1/3 to 1/5 of step 2 (16 / 61 / 185 s); the 3.3-5.9x read speed-up is diluted by everything else in prefill (MoE, other ops); decode unchanged (89 / 61 / 43).
+
+### 2026-12-22 04:31 UTC: Step 4 PLAN (before code): LM5 prefill through FlashAttention on a once-per-layer BF16 unpack
+Why: after step 3, LM5 prefill read is 163 ms per 8192-token chunk at 64K vs 16.7 ms for FlashAttention v3 on BF16 (bench).
+Which sequences: in a batch with max_query_len > 1 (these are never CUDA-graph batches: uniform decode batches have
+max_query_len 1 and stay on the packed kernel), rows with query length >= 16 tokens ("prefill rows") go to FlashAttention;
+rows with fewer query tokens (decodes in a mixed batch, short extends) stay on the packed Triton kernel (BLOCK_M 128).
+How mixed batches are split: the Triton backend does not reorder decodes before prefills, so rows are split by index.
+  The builder copies common_attn_metadata.query_start_loc_cpu (exact) and seq_lens_cpu_upper_bound (precise for prefill rows,
+  exact without spec decode) into TritonAttentionMetadata (2 new optional fields): no GPU sync to split. Each part gets its own
+  cu_seqlens / seqused_k / block-table rows; q rows are gathered, outputs written back with index_copy_. If either CPU field is
+  None, everything stays on the packed kernel (fallback, logged once).
+Scratch memory: one BF16 buffer per process, reused by every layer (layers run one after another): K and V
+  [n_blocks, 16, 8, 64] for the blocks the prefill rows reference = 2 KiB per cached token (K+V, 8 heads x 64 x 2 B).
+  Full-attention layers unpack all blocks of each prefill row's context; sliding-window layers only the blocks that can fall
+  inside the window (from (context_start - 127) to the end), other block-table entries point at block 0 (never read: FA skips
+  blocks outside the window). Grown on demand; capped at 1 GiB (512K cached tokens of prefill rows); over the cap the step
+  falls back to the packed kernel (logged). Not in vLLM's memory profile: it comes out of the ~10% headroom outside
+  gpu_memory_utilization; peak usage is logged.
+Rotated or original space: rotated. The unpack writes y_rot = level[layer, K/V, head, code] x rms (exactly what the packed
+  kernel computes before its dot), q is the same bf16 rotated q, softmax_scale / 64, output inverse-RHT / 64, all already done
+  in unified_attention_int4 around the call. No extra Hadamard on the context; the math is the packed kernel's, with FA's
+  bf16 tensor-core dots instead of tf32.
+Kernels: new Triton unpack kernel (grid = (blocks, kv heads); reuses _lm5_load_levels). FlashAttention: vllm_flash_attn
+  flash_attn_varlen_func with block_table / seqused_k / s_aux=sinks / window_size, fa_version = get_flash_attn_version()
+  (3 on this H100; the stock backend reaches the same function through its wrapper).
+Files: int4_per_token_head.py (unpack kernel, scratch, split + FA call inside unified_attention_int4, LM5 only);
+  triton_attn.py (2 CPU metadata fields; passes them in the lm5 tuple). Stock int4 untouched.
+Verification: M1 test (codes exact, stock bitwise unchanged) + attention vs the M1 reference with the q_lens that hit the FA path
+  (prefill rows >= 16 tokens) and a mixed batch (decodes + prefills interleaved); then the 3-prompt probe.
+Risks: (1) scratch OOM if the 1 GiB cap does not fit beside the KV cache (watch first runs); (2) FA3 sinks dtype (bf16 required;
+  the bench needed bf16 sinks); (3) index bookkeeping in mixed batches (tested with interleaved rows); (4) prefill rows whose
+  seq_lens_cpu_upper_bound overstates the length would unpack extra blocks (harmless, beyond the cap = fallback).
+
+### 2026-12-22 04:32 UTC: Plan change (user): step 4 plan-only tonight (decode read 1.09 ms vs FlashAttention 0.10 ms: unpack-once prefill alone cannot meet the latency target). Step 5 probe after step 3, then ONE c=16 load run.
+- Probe, lm5-packed with BLOCK_M 128 (results/20261222-0427-vllm-kvladder-lm5-bm128-probe3; 36/36 LM5 lines, 0 errors, 766,887 tokens):
+| lm5-packed BLOCK_M 128 (04:27) | 10.45 | 12.41 | 37.72 | 89 | 62 | 43 | 3 |
+  vs step 2 (BLOCK_M 16): TTFT 16.04 / 61.04 / 185.37 s -> above; decode unchanged (89 / 61 / 43 -> 89 / 62 / 43). The first
+  prompt includes the one-time Triton compile of the new tile, so its 1.5x understates the gain; 52K and 92K: 4.9x faster,
+  now at int4 level (int4 12.49 / 38.50 s). Prediction (1/3 to 1/5 of step 2) confirmed for 52K/92K.
+- Step 4 code: a draft exists (scripts/lm5/draft_step4/), NOT installed, NOT tested. Not used tonight.
+- run_baseline.sh: passes OMNI_KV_LM5 into the server tmux session (one line, as ladder_rung.sh).
+- c=16 Workload A predictions (user), lm5-packed + BLOCK_M 128, full 20 min, run_baseline.sh vllm 16 lm5-bm128 --kv-cache-dtype int4_per_token_head:
+  (a) prefix-cache hit rate > 90% and peak KV < 90% (766,887-token cache vs FP8 513K, where c=16 filled it);
+  (b) TTFT p90 misses 2 s; (c) ITL p90 misses 25 ms by a wide margin (decode read 1.09 ms/layer, single-request decode 43-89 tok/s).
+  Comparison rows: FP8 c=16 (20261221-2138), FP8 + CPU offload c=16 (20261221-2358).
+
+### 2026-12-22 04:32-04:58 UTC: Workload A c=16, lm5-packed + BLOCK_M 128, 20 min (results/20261222-0432-vllm-lm5-bm128-workloadA-c16/)
+- Server: 36 layers TRITON_ATTN int4_per_token_head; 36/36 LM5 tables-loaded + 36/36 write-kernel lines (88 B per entry);
+  KV 766,887 tokens; aiperf exit 0; GPU 0 MiB after. 0 errors in server.log.
+| c=16 | FP8 (20261221-2138) | FP8 + CPU offload 56 GiB (20261221-2358) | **lm5-packed (this run)** |
+|---|---|---|---|
+| KV capacity (tokens) | 513K | 513K + host | 766,887 |
+| TTFT p50 / p90 / p99 (s) | 0.30 / 2.65 / 7.69 | 0.32 / 2.41 / 5.43 | 0.70 / 1.19 / 3.67 |
+| ITL p50 / p90 / p99 (ms) | 16.7 / 46.5 / 103.1 | 17.2 / 42.0 / 110.5 | 46.0 / 73.7 / 94.5 |
+| requests completed (20 min) | 1,511 | 1,716 | 888 |
+| output tokens/s | 495 | 557 | 251 |
+| requests meeting both targets | 63.1% | 71.7% | 12.8% |
+| goodput (req/s) | 0.785 | 0.995 | 0.086 |
+| prefix-cache hit rate (GPU) | 73.6% | 78.9% | 96.9% |
+| peak KV use | 99.4% | 98.3% | 56.5% |
+| preemptions / waiting peak | 0 / 6 | 0 / 6 | 0 / 6 |
+| time per request: queue / prefill / decode (s) | 0.14 / 0.52 / 11.72 | 0.02 / 0.42 / 10.38 | 0.01 / 0.45 / 21.16 |
+| share in decode | 95% | 96% | 98% |
+  (time shares from vLLM's request_{queue,prefill,decode}_time_seconds counters, after - before, scripts/lm5/metrics_share.py;
+  "decode" runs from first to last token, so it includes decode steps that wait behind other requests' prefills.)
+- 1 error record of 888 (0.11%): aiperf InvalidInferenceResultError "No parsed content responses were received" (empty
+  completion; no server or worker error).
+- Verdicts: (a) CONFIRMED: prefix hit 96.9% > 90%, peak KV 56.5% < 90% (the cache is no longer the bottleneck).
+  (b) FALSIFIED: TTFT p90 1.19 s meets the 2 s target (p99 3.67 s). With the cache 57% full and 97% prefix hits, prefill per
+  turn is short (0.45 s per request, less than FP8's 0.52 s). (c) CONFIRMED: ITL p90 73.7 ms, 2.9x the 25 ms target; decode is
+  98% of request time and twice FP8's per request (21.2 s vs 11.7 s); throughput is about half of FP8 (888 vs 1,511 requests).
+- Bottleneck now: the decode read (1.09 ms per layer-call at 64K vs FlashAttention's 0.10 ms in the step-3 bench).
+- 04:59 UTC: README updated (packed-storage capacity / accuracy / speed / load row measured; simulated rows labelled; sliding-window-in-BF16 listed as tried and failed; what is left). capture.pt copied to the Mac (outside the repo, sha256 78b43415...). GPU idle since 04:58 UTC.
