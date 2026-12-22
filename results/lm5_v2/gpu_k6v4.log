@@ -1,0 +1,28 @@
+start 08:59:31 UTC
+/workspace/takehome/patches/int4_per_token_head.py.orig: OK
+int4_per_token_head k6v4 build sha256 OK
+/workspace/takehome/patches/triton_attn.py.orig: OK
+triton_attn k6v4 build sha256 OK
+lm5_k6v4.py: OK
+lm5_decode_v2.py: OK
+installed K6V4 build (active only with OMNI_KV_K6V4=1)
+## (1a) switch unset: K6V4 build vs v2 build (elements differing)
+elements differing: 0
+
+## (1b) K6V4 write through the entry point vs PyTorch reference
+K code mismatches: 0
+V code mismatches: 0
+K rms max rel diff: 1.4099661882482906e-07
+V rms max rel diff: 1.2715494790427329e-07
+-1 slot bytes written: 0
+bytes changed outside written slots: 0
+
+## (2) accuracy through the entry point, worst over layers 0 / 1 / 21 / 35 (max abs diff / max |reference|)
+| case | K6V4 vs own math | K6V4 vs exact (its own dequantized K/V) | 5-bit v2 vs exact (same scale) | K6V4 vs 5-bit v2 output |
+|---|---|---|---|---|
+| decode | 0.0079 | 0.0583 | 0.6941 | 0.7720 |
+| prefill | 0.0101 | 0.1471 | 1.3030 | 1.0651 |
+| mixed | 0.0063 | 0.1519 | 0.8317 | 0.8434 |
+
+STOP: ['own-math error above 1%']
+gpu_k6v4 exit 2; end 08:59:42 UTC

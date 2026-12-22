@@ -1533,3 +1533,22 @@ preemptions and TTFT p90 15.4 s, while v2 keeps 93% hits and TTFT p90 0.80 s. Bu
 NOT verified: vLLM sends decode batches of more than seq_threshold_3D = 16 sequences to the 2D kernel (no softmax segments), so at
 c=24 each v2 decode program reads a whole 40K context alone; FP8 runs FlashAttention, which has no such switch. Testable without a
 model with the gpu_v2_s2.py harness at 24 sequences (2D vs 3D).
+
+### 2026-12-22 08:58-08:59 UTC: B4 (K6V4 no-model session) on box 3: STOPPED at the own-math gate (results/lm5_v2/gpu_k6v4.log)
+- Attempt 1 (08:58) died on an import path bug in gpu_k6v4.py (lm5_decode_v2 not on sys.path; results/lm5_v2/
+  gpu_k6v4_attempt1_importerror.log); no test ran. Fixed (one sys.path line) and restarted at 08:59. K6V4 build installed with
+  all sha256 checks OK both times.
+- (1a) switch unset, K6V4 build vs v2 build (5-bit write, measured read, v2 read, layers 0 and 1): 0 elements differ.
+- (1b) K6V4 write through reshape_and_cache_int4 on GPU (vLLM's hadacore RHT) vs PyTorch reference, layers 0/1/21/35: K and V code
+  mismatches 0; rms max rel diff 1.4e-7 / 1.3e-7; -1 slot not written; 0 bytes changed outside written slots. Packing EXACT.
+- (2) through unified_attention_int4, worst over layers 0/1/21/35: K6V4 vs own math decode 0.0079, prefill 0.0101, mixed 0.0063;
+  vs the exact reference over its own dequantized K/V decode 0.0583, prefill 0.1471, mixed 0.1519. The prefill own-math error
+  0.0101 exceeds the 1% gate -> STOP (B5 not started). Context: the 5-bit v2 path gave 0.94-1.03% on the same kind of
+  entry-point test, so this looks like the reference's rounding points, not a kernel fault; but the gate is as set.
+- The table's two other columns are broken diagnostics, not results: "5-bit v2 vs exact" compares the 5-bit output with K6V4's
+  exact reference (my error); "K6V4 vs 5-bit v2 output" (0.77-1.07) is most likely stale v2 tables: _LM5_V2_TABLES is keyed by the
+  levels tensor's data_ptr, and in a per-layer test loop a freed address can be reused by the next layer's codebook (in the
+  server the tables live for the whole run). Not used by any gate.
+- (3) timing: not run (the script exits at the gate). GPU idle since 08:59:42 UTC.
+- B4 prediction verdicts: switch unset 0 differ: confirmed; code mismatches 0: confirmed; own math <= 1%: falsified by 0.0001 in
+  prefill (decode 0.79%, mixed 0.63% confirmed); vs exact about as v2: confirmed (5.8% / 14.7% vs v2 7.3% / 21.9%).

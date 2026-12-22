@@ -17,6 +17,7 @@ import torch
 
 INT4, INT4V2, TEST, CAP, CB5, CBK = sys.argv[1:7]
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "v2"))  # gpu_v2's header imports lm5_decode_v2 from its own directory
 sys.argv = [sys.argv[0], INT4, TEST, CAP, CB5]
 exec(open(os.path.join(HERE, "..", "v2", "gpu_v2.py")).read().split("# ---- end of helpers")[0])
 from vllm.v1.attention.ops import lm5_k6v4 as K6  # installed copy

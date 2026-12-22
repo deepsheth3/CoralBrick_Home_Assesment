@@ -1,0 +1,14 @@
+start 08:58:10 UTC
+/workspace/takehome/patches/int4_per_token_head.py.orig: OK
+int4_per_token_head k6v4 build sha256 OK
+/workspace/takehome/patches/triton_attn.py.orig: OK
+triton_attn k6v4 build sha256 OK
+lm5_k6v4.py: OK
+lm5_decode_v2.py: OK
+installed K6V4 build (active only with OMNI_KV_K6V4=1)
+Traceback (most recent call last):
+  File "/workspace/takehome/scripts/lm5/k6v4/gpu_k6v4.py", line 21, in <module>
+    exec(open(os.path.join(HERE, "..", "v2", "gpu_v2.py")).read().split("# ---- end of helpers")[0])
+  File "<string>", line 20, in <module>
+ModuleNotFoundError: No module named 'lm5_decode_v2'
+gpu_k6v4 exit 1; end 08:58:16 UTC
