@@ -728,7 +728,7 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   within 2 of run G: the scale contributes little at 5 bits.
 - (c) lm6 with the scale (cfg_lm6_scale.json, 6.25 bits; offline score 0.0251). Hypothesis: PASS with recall >= run G's 31/40.
 
-### 2026-12-22 02:20 UTC: PLAN (before any code change): packed 5-bit Lloyd-Max KV cache by extending int4_per_token_head
+### 2026-12-22 ~02:13 UTC: PLAN (before any code change): packed 5-bit Lloyd-Max KV cache by extending int4_per_token_head
 Goal: real packed storage for run G's codec (per-layer 32-level Lloyd-Max codebooks + per-vector RMS scale, no QJL), same
 format on all 36 layers, behind env switch OMNI_KV_LM5=<codebook file> (unset = stock int4_per_token_head, byte-identical code path).
 What I read (vLLM 0.35.0 site-packages): every place that names INT4_PER_TOKEN_HEAD / int4_per_token_head. All of it is Python/Triton:
@@ -780,7 +780,7 @@ M2 server start (layers, backend, KV capacity); M3 HumanEval+ and recall v2 vs r
 - Startup logs: all three 36 layers FLASH_ATTN (simulation on the BF16 cache), KV 250,894-254,530 tokens (BF16 cache, as expected).
 - 02:22 UTC: original flash_attn.py restored, sha256 2bddc72b... verified OK (run_GHI.sh). GPU free (0 MiB) afterwards.
 
-### 2026-12-22 02:20-02:50 UTC: Packed LM5 KV, milestone 1: code + codebooks + pack/unpack and attention test
+### 2026-12-22 02:16-02:28 UTC: Packed LM5 KV, milestone 1: code + codebooks + pack/unpack and attention test
 - Originals saved before any change: patches/{int4_per_token_head,triton_attn,triton_reshape_and_cache_flash,
   triton_unified_attention}.py.orig + .sha256 (3d42a06f..., 8f80fcc3..., c04f325a..., 804f6414...). Patched copies are developed in
   /workspace/lm5 (NOT installed yet; installed vLLM untouched). Diffs: patches/*.lm5.diff.
@@ -809,3 +809,24 @@ M2 server start (layers, backend, KV capacity); M3 HumanEval+ and recall v2 vs r
     reference with the same rounding the LM5 kernel agrees to max 0.5-0.9%, mean 0.3% (a few bf16 ulps of the output).
 - Verdict M1: pack/unpack CONFIRMED (exact). Attention read path: matches its own math to bf16-level error; not exact vs an
   fp32 reference, for the same reason stock int4 is not (diagnostic; not something this change introduced).
+
+### 2026-12-22 02:29 UTC: Packed LM5 KV, milestones 2+3 (one server): hypotheses before the run
+- Installed: the 4 patched files (scripts/lm5/lm5_install.sh install; cmp-verified). Restore = lm5_install.sh restore (copies
+  patches/*.orig back, sha256 -c). ladder_rung.sh now also passes OMNI_KV_LM5 into the server env (one-line change).
+- Run: OMNI_KV_LM5=results/omni_sweep/codebooks_lm5_rht.pt SKIP_LC=1 ladder_rung.sh lm5-packed pair+recall
+  --kv-cache-dtype int4_per_token_head (same flag as the plain int4 run; same tests as run G).
+- M2 hypothesis: starts within the 12-min limit; 36/36 layers TRITON_ATTN [kv_cache=int4_per_token_head]; KV capacity
+  934,037 x 72/88 = ~764K tokens (2.98x BF16 256,348), i.e. inside the expected 760-800K.
+- M3 hypothesis (user's): HumanEval+ and recall v2 within noise of run G (147 / 141, 31/40; G repeat 145 / 135, 31/40).
+  Real path differences vs G: vLLM's RHT instead of the plain WHT, fp32 scale, refit codebooks, bf16-rotated q / tf32 dots.
+- 02:29 UTC: corrected heading times to the box clock (plan was labelled 02:20, M1 02:20-02:50, this entry ~02:55).
+
+### 2026-12-22 02:29-02:32 UTC: Packed LM5 KV, milestone 2: server start (results/20261222-0229-vllm-kvladder-lm5-packed/)
+- Startup 161 s, healthy. Attention table: 36 layers TRITON_ATTN [kv_cache=int4_per_token_head] (model.layers.[0-35]); same
+  format on all layers. Available KV cache memory 14.06 GiB (same as the BF16/simulated runs).
+- KV capacity: 766,887 tokens (13,498 blocks, 10.20 GiB) = 2.99x BF16 (256,348) and 0.821x plain int4 (934,037; 72/88 = 0.818).
+  Real storage: 88 B per (token, kv head) = 5.5 bits/element (5-bit codes + fp32 rms in the reused scale slot).
+- Switch reached the engine: the capacity line comes from the EngineCore process (pid 59094) and only the 88-byte entry gives it;
+  the read/write path loads the codebook file named by the switch on first use (it would fail with no path), 0 errors in server.log.
+  (/proc/59094/environ does not list OMNI_KV_LM5; it only shows the environment at exec, so it is not evidence either way.)
+- Verdict M2: hypothesis confirmed (36/36 TRITON_ATTN int4_per_token_head; 766,887 vs predicted ~764K, inside 760-800K).
