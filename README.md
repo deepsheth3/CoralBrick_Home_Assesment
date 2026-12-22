@@ -12,6 +12,9 @@
 **Setup:** gpt-oss-120b · vLLM 0.35.0 · 1× H100 80 GB · replay of real coding-agent sessions
 ([Open-SWE traces](configs/workload_a_README.md)) · targets: TTFT p90 ≤ 2 s, ITL p90 ≤ 25 ms.
 
+Dec 20: dry run to build and debug the harness and take first baselines on both engines. Dec 21: rebuilt on a fresh H100
+from pinned versions, reproduced the vLLM baseline, and did the optimization work.
+
 ---
 
 ## 1. Baseline: stock vLLM
@@ -48,6 +51,7 @@ One flag (`--kv-cache-dtype fp8`). At 16 sessions the cache fills again (TTFT p9
 | BF16 (stock) | 16 | 1× | 150 | 32/40 | ✅ |
 | FP8 | 8 | 2× | 149 | 32/40 | ✅ |
 | vLLM `int4_per_token_head` | 4.5 | 3.6× | 132 | 13/40 | ❌ |
+| vLLM int4 + 4 BF16 layers | 5.8 | 0.88× (measured) | 141 | 28/40 | ⚠️ partial |
 | vLLM TurboQuant | – | – | – | – | ❌ no gpt-oss support |
 | OmniStack codec, as written* | 5.5 | 2.9× | – | 1/40 | ❌ |
 | OmniStack + per-layer codebooks, 5-bit, per-vector scale* | 5.25 | 3.0× | 147 | 31/40 | ✅ |
@@ -68,7 +72,7 @@ capacity is computed from bits per value; speed is not measured yet.
 | [results/](results/) | Raw results for every run (commands, server logs, per-request data) |
 | [configs/](configs/) | Workload definition and session order |
 | [scripts/](scripts/) · [patches/](patches/) | Benchmark runners; the vLLM patch used for the codec simulation |
-| [prompts/PROMPTS.md](prompts/PROMPTS.md) | The prompts used to direct the coding agent that ran this work |
+| [prompts/PROMPTS.md](prompts/PROMPTS.md) | The prompts used to direct the coding agent: Dec 21 session |
 
 *Caveats: single GPU; most configs measured once (stock repeats varied ±20% in goodput, ±5% in tail latency);
 accuracy claims use HumanEval+ and the recall test.*
