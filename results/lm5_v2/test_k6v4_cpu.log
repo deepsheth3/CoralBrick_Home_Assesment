@@ -1,0 +1,14 @@
+layer 0 done
+layer 1 done
+layer 21 done
+bytes changed outside written slots: 0
+K code mismatches: 0
+K rms max rel diff: 1.56e-07
+V code mismatches: 0
+V rms max rel diff: 1.55e-07
+attention decode TABLE=0 (max abs err / max |ref|): 6.11e-07
+attention decode TABLE=2 (max abs err / max |ref|): 5.93e-07
+attention prefill TABLE=0 (max abs err / max |ref|): 2.53e-06
+attention prefill TABLE=2 (max abs err / max |ref|): 1.46e-06
+attention mixed TABLE=0 (max abs err / max |ref|): 1.07e-06
+attention mixed TABLE=2 (max abs err / max |ref|): 1.12e-06

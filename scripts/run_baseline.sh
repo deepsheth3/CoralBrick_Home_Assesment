@@ -8,7 +8,7 @@ case $ENGINE in vllm) PORT=8000 ;; sglang) PORT=30000 ;; *) echo "engine?"; exit
 RUN=$T/results/$(date -u +%Y%m%d-%H%M)-$ENGINE$TAG-workloadA-c$C
 mkdir -p "$RUN"
 [ "$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits)" -lt 100 ] || { echo "GPU busy, abort"; exit 1; }
-tmux new-session -d -s "srv_$ENGINE" "env OMNI_KV_LM5=${OMNI_KV_LM5:-} OMNI_KV_LM5_V2=${OMNI_KV_LM5_V2:-} OMNI_KV_LM5_V2_LEVELS=${OMNI_KV_LM5_V2_LEVELS:-} $T/scripts/serve_$ENGINE.sh $RUN $PORT $EXTRA"
+tmux new-session -d -s "srv_$ENGINE" "env OMNI_KV_LM5=${OMNI_KV_LM5:-} OMNI_KV_LM5_V2=${OMNI_KV_LM5_V2:-} OMNI_KV_LM5_V2_LEVELS=${OMNI_KV_LM5_V2_LEVELS:-} OMNI_KV_K6V4=${OMNI_KV_K6V4:-} $T/scripts/serve_$ENGINE.sh $RUN $PORT $EXTRA"
 for i in $(seq 1 120); do sleep 5; curl -sf "localhost:$PORT/health" >/dev/null && break; done
 curl -sf "localhost:$PORT/health" >/dev/null || { echo "server not healthy"; tmux kill-session -t "srv_$ENGINE"; exit 1; }
 nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used,power.draw --format=csv -l 1 > "$RUN/gpu_util.csv" &

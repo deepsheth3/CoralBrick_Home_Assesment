@@ -8,7 +8,7 @@ LABEL=$1; TESTS=$2; shift 2; T=/workspace/takehome; M=/workspace/models/gpt-oss-
 RUN=$T/results/$(date -u +%Y%m%d-%H%M)-vllm-kvladder-$LABEL; mkdir -p "$RUN/accuracy"
 [ "$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits)" -lt 100 ] || { echo "GPU busy"; exit 1; }
 # OMNI_KV_* env vars are passed explicitly (tmux does not reliably inherit the caller environment)
-OMNI_ENV="env OMNI_KV_MODE=${OMNI_KV_MODE:-} OMNI_KV_CONFIG=${OMNI_KV_CONFIG:-} OMNI_KV_DIR=${OMNI_KV_DIR:-/workspace/omni} OMNI_KV_LM5=${OMNI_KV_LM5:-} OMNI_KV_LM5_V2=${OMNI_KV_LM5_V2:-} OMNI_KV_LM5_V2_LEVELS=${OMNI_KV_LM5_V2_LEVELS:-}"
+OMNI_ENV="env OMNI_KV_MODE=${OMNI_KV_MODE:-} OMNI_KV_CONFIG=${OMNI_KV_CONFIG:-} OMNI_KV_DIR=${OMNI_KV_DIR:-/workspace/omni} OMNI_KV_LM5=${OMNI_KV_LM5:-} OMNI_KV_LM5_V2=${OMNI_KV_LM5_V2:-} OMNI_KV_LM5_V2_LEVELS=${OMNI_KV_LM5_V2_LEVELS:-} OMNI_KV_K6V4=${OMNI_KV_K6V4:-}"
 echo "omni env: $OMNI_ENV" > "$RUN/omni_env.txt"
 tmux new-session -d -s vllm "$OMNI_ENV $T/scripts/serve_vllm.sh $RUN 8000 $*"
 START=$(date +%s); OK=0
