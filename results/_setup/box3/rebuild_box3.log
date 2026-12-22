@@ -1,0 +1,41 @@
+build start 06:27:39
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+openhands: 14 subsets x 11
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+  data/openhands/deepseek_v4_flash_0731/scale-swe: kept so far 10, dropped 1
+  data/openhands/deepseek_v4_flash_0731/swe-rebench-v2: kept so far 21, dropped 1
+  data/openhands/minimax_m25/swe-rebench-v2: kept so far 32, dropped 1
+  data/openhands/qwen35_122b/swe-rebench-v2: kept so far 43, dropped 1
+  data/openhands/qwen36_27b/scale-swe: kept so far 54, dropped 1
+  data/openhands/qwen36_27b/swe-rebench-v2: kept so far 65, dropped 1
+  data/openhands/qwen38_27b/scale-swe: kept so far 76, dropped 1
+  data/openhands/qwen38_27b/swe-rebench-v2: kept so far 87, dropped 1
+  data/openhands/qwen38_flash_next/scale-swe: kept so far 98, dropped 1
+  data/openhands/qwen38_flash_next/scale-swe/thinking-low: kept so far 109, dropped 1
+  data/openhands/qwen38_flash_next/scale-swe/thinking-medium: kept so far 120, dropped 1
+  data/openhands/qwen38_flash_next/swe-rebench-v2: kept so far 130, dropped 2
+  data/openhands/qwen38_flash_next/swe-rebench-v2/thinking-low: kept so far 141, dropped 2
+  data/openhands/qwen38_flash_next/swe-rebench-v2/thinking-medium: kept so far 152, dropped 2
+sweagent: 12 subsets x 13
+  data/sweagent/minimax_m25/swe-rebench-v2: kept so far 165, dropped 2
+  data/sweagent/qwen35_122b/swe-rebench-v2: kept so far 176, dropped 4
+  data/sweagent/qwen36_27b/scale-swe: kept so far 189, dropped 4
+  data/sweagent/qwen36_27b/swe-rebench-v2: kept so far 202, dropped 4
+  data/sweagent/qwen38_27b/scale-swe: kept so far 215, dropped 4
+  data/sweagent/qwen38_27b/swe-rebench-v2: kept so far 228, dropped 4
+  data/sweagent/qwen38_flash_next/scale-swe: kept so far 241, dropped 4
+  data/sweagent/qwen38_flash_next/scale-swe/thinking-low: kept so far 254, dropped 4
+  data/sweagent/qwen38_flash_next/scale-swe/thinking-medium: kept so far 267, dropped 4
+  data/sweagent/qwen38_flash_next/swe-rebench-v2: kept so far 280, dropped 4
+  data/sweagent/qwen38_flash_next/swe-rebench-v2/thinking-low: kept so far 293, dropped 4
+  data/sweagent/qwen38_flash_next/swe-rebench-v2/thinking-medium: kept so far 306, dropped 4
+DONE kept=306 dropped=4
+build end 06:32:09
+manifest vs configs/workload_a_sessions.tsv: identical
+sha256 match 306/306, mismatch 0, missing 0, extra files 0
+306 sessions ordered with seed 20261221
+order vs configs/workload_a_order.tsv: identical
+built 40 recall prompts
+/workspace/data/recall_prompts_v2.jsonl: OK
+needles vs configs/longctx_recall_needles_v2.tsv: identical
+done 06:32:34

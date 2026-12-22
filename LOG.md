@@ -1321,3 +1321,34 @@ user's decision.
 4. One GPU script for 1 and 2: scripts/lm5/v2/run_v2_s3.sh -> results/lm5_v2/gpu_v2_s3.log (refuses to start if the GPU is in
    use; to run after the chain and any FP8 baseline). No model load. Estimated 3-4 GPU minutes (compiles for ROT=1 and the
    parts, 4 layers of accuracy, two cache fills incl. 16 x 40K, ~20 timed items x 100 calls).
+
+### 2026-12-22 06:37-07:12 UTC: Steps 6-7 on box 3, v2 bf16 levels (chain_v2.sh; results/_setup/box3/chain_v2.log)
+All three servers: 36/36 "OMNI_KV_LM5_V2 read path first run" lines, 0 fallback lines, 0 errors, KV 764,217 tokens.
+- Recall v2 (results/20261222-0637-vllm-kvladder-lm5v2-bf16-recall/): 27/40 (anywhere 32/40; 6 hit the 64-token limit);
+  by bucket 20-32K 13/16, 32-64K 9/14, 64-120K 5/10; by depth 0.1 5/13, 0.5 7/9, 0.9 15/18. vs the measured LM5 union (28/40,
+  box 2): lost 8, gained 7 (net -1, all buckets move); vs run G (31/40): lost 9, gained 5.
+- HumanEval+ (results/20261222-0643-vllm-kvladder-lm5v2-bf16-humaneval/): base 143 / plus 134 (measured LM5 144 / 134; G 147 /
+  141; G repeat 145 / 135; BF16 150, 148 / 140, 136).
+- Pass rule: base 143 < 146 and recall 27 < 28 -> PARTIAL; not a fail (fail = base <= 140 or recall <= 22), so c=16 ran.
+  Predictions: recall 24-30 confirmed (27); HumanEval+ base 141-147 confirmed (143).
+- c=16 Workload A, 20 min (results/20261222-0649-vllm-lm5v2-bf16-workloadA-c16/; aiperf exit 0, 0 error records, GPU 0 MiB after):
+  | c=16 | FP8 (box 2) | FP8 + CPU offload (box 2) | measured LM5 (box 2) | **v2 bf16 levels (box 3)** |
+  |---|---|---|---|---|
+  | KV capacity / peak use | 513K / 99.4% | 513K + host / 98.3% | 766,887 / 56.5% | 764,217 / 62.3% |
+  | prefix-cache hit rate (GPU) | 73.6% | 78.9% | 96.9% | 97.4% |
+  | TTFT p50 / p90 / p99 (s) | 0.30 / 2.65 / 7.69 | 0.32 / 2.41 / 5.43 | 0.70 / 1.19 / 3.67 | 0.34 / 0.66 / 1.91 |
+  | ITL p50 / p90 / p99 (ms) | 16.7 / 46.5 / 103.1 | 17.2 / 42.0 / 110.5 | 46.0 / 73.7 / 94.5 | 27.4 / 36.8 / 60.5 |
+  | requests completed (20 min) | 1,511 | 1,716 | 888 | 1,492 |
+  | output tokens/s | 495 | 557 | 251 | 482 |
+  | requests meeting both targets | 63.1% | 71.7% | 12.8% | 38.6% |
+  | goodput (req/s) | 0.785 | 0.995 | 0.086 | 0.467 |
+  | time per request: prefill / decode (s), decode share | 0.52 / 11.72, 95% | 0.42 / 10.38, 96% | 0.45 / 21.16, 98% | 0.29 / 12.46, 98% |
+  Scorecard row (c=16): v2 bf16 levels, box 3 | 764K KV (2.98x BF16) | 97% prefix hits | TTFT p90 0.66 s (target 2 s: met) |
+  ITL p90 36.8 ms (target 25 ms: missed) | 38.6% of requests meet both | goodput 0.47 req/s | HumanEval+ 143 | recall 27/40 (partial).
+  Different boxes: the FP8 and measured-LM5 rows are box 2; box 3 runs the same measured kernel 18% faster (0.897 vs 1.091 ms)
+  and FlashAttention 4-5% faster, so the v2-vs-FP8 comparison is not like for like.
+  Predictions: TTFT p90 <= 2 s confirmed (0.66 s); ITL p90 40-55 ms falsified (36.8 ms: better than predicted, better than
+  FP8's 46.5 ms on box 2, still misses 25 ms); requests and goodput well above measured LM5 and below FP8: confirmed (1,492 vs
+  888 / 1,511; goodput 0.467 vs 0.086 / 0.785). ITL p50 27.4 ms vs FP8's 16.7 ms is why fewer requests meet the 25 ms target
+  even though the p90 is lower.
+- 07:12 UTC: GPU idle (0 MiB). Session-3 script (run_v2_s3.sh) not run yet.
