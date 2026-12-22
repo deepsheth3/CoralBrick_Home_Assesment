@@ -5,6 +5,7 @@ with the v2 read path (lm5_decode_v2.py) and sweeps the v2 decode knobs.
       - vs the measured kernel's output (max abs diff / max |out|)
       - vs the exact fp32 reference over the reference-dequantized K/V in the original space (diag column A)
       - vs a PyTorch reference of v2's own math (bf16 levels; bf16 operands when DOT_BF16=1): kernel correctness on GPU
+    The knob sweep and prefill rows use the fastest variant that passes accuracy: vs own-math <= 1% max on decode and prefill.
  2. micro-benchmark, synthetic cache, one sequence, 64K context (as bench_lm5.py): decode (3D) ms per call, measured vs every
     v2 variant at the measured kernel's defaults (16 segments, tile 16, 4 warps); then a knob sweep (segments 16/32/64 x
     tile 16/32/64 x warps 1/2/4/8) for the fastest variant; prefill (2D, 8192 q) for the fastest variant at tile 32/64.
@@ -138,11 +139,20 @@ for var in VARIANTS:
     except Exception as e:
         print(f"FAILED decode bench {var}: {type(e).__name__}: {str(e)[:200]}", flush=True); t = float("inf")
     rows.append((f"v2 LOAD={var[0]} TABLE={var[1]} DOT_BF16={var[2]}, 16 segments, tile 16, 4 warps", t))
-best = min(rows[1:], key=lambda r: r[1])
-bvar = VARIANTS[rows[1:].index(best)]
-print("| decode read, 1 q x 64K | ms |\n|---|---|")
-for r in rows:
-    print(f"| {r[0]} | {r[1]:.3f} |")
+# Only variants that pass accuracy may be chosen: vs own-math reference <= 1% max, on decode AND prefill (section 1).
+ACC_LIMIT = 0.01
+passing = [v for v in VARIANTS
+           if all(acc.get((p, f"v2 LOAD={v[0]} TABLE={v[1]} DOT_BF16={v[2]}"), {}).get("vs own math", float("nan")) <= ACC_LIMIT
+                  for p in ("3D decode", "2D prefill"))]  # nan (failed) compares False -> excluded
+print("| decode read, 1 q x 64K | ms | passes accuracy (own-math <= 1%, decode and prefill) |\n|---|---|---|")
+print(f"| {rows[0][0]} | {rows[0][1]:.3f} | (reference) |")
+for v, r in zip(VARIANTS, rows[1:]):
+    print(f"| {r[0]} | {r[1]:.3f} | {'yes' if v in passing else 'NO'} |")
+cand = [(r[1], v) for v, r in zip(VARIANTS, rows[1:]) if v in passing and r[1] != float("inf")]
+if not cand:
+    print("\nNO v2 variant passes accuracy: knob sweep and prefill rows skipped.")
+    sys.exit(0)
+bvar = min(cand)[1]
 print(f"\nknob sweep for v2 LOAD={bvar[0]} TABLE={bvar[1]} DOT_BF16={bvar[2]}:\n| segments | tile | warps | ms |\n|---|---|---|---|")
 sweep = []
 for nseg, tile, warps in itertools.product((16, 32, 64), (16, 32, 64), (1, 2, 4, 8)):
