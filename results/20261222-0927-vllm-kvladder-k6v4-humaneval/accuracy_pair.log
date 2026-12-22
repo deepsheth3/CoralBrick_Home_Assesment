@@ -1,0 +1,2 @@
+blocks defining the entry point: 159/164
+{"label": "k6v4-humaneval", "humaneval_base": 146, "humaneval_plus": 138, "bf16_base_runs": [150, 148], "bf16_plus_runs": [140, 136], "humaneval_rule_fail": false, "longctx_vs_bf16run1": null, "bf16_noise_floor_exact_match": 0.8, "decode_median_tok_s": {}}

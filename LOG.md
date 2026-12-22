@@ -1592,3 +1592,16 @@ Verification (no model): at 24 x 40K, v2 5-bit and K6V4: 3D (16 segments) vs 2D 
   (16 -> 32), KV ~763,900 tokens; prefix hit ~93%, peak KV ~93%; TTFT p90 0.8-1.2 s; ITL p50 32-38 ms / p90 45-55 ms (vs 53.0 /
   75.8 without the fix); requests meeting both 15-30%; goodput 0.15-0.35 req/s (vs 0.09 without the fix; FP8 c=24 0.46);
   requests 1,300-1,500. Queued: scripts/lm5/k6v4/after_b5.sh (waits for B5; ~1 min verify + ~25 min run).
+
+### 2026-12-22 09:19-09:32 UTC: B5 on K6V4 (packed, box 3): probe and accuracy gates PASSED
+- Every server: 36/36 "OMNI_KV_K6V4 tables loaded" and 36/36 "OMNI_KV_K6V4 read path first run" lines, 0 errors, KV 764,217 tokens.
+- Probe (results/20261222-0919-vllm-kvladder-k6v4-probe3): TTFT (text) 2.19 / 5.86 / 15.81 s, decode 128.9 / 113.3 / 96.9 tok/s
+  (5-bit v2: 129 / 114 / 97). Gate (>= 70 tok/s at 92K): passed. Prediction 85-100 tok/s: confirmed.
+- Recall v2 (results/20261222-0921-...-k6v4-recall): 29/40 (anywhere 33/40; 4 at the length limit); by bucket 13/16, 11/14, 5/10;
+  by depth 5/13, 6/9, 18/18.
+- HumanEval+ (results/20261222-0927-...-k6v4-humaneval): base 146 / plus 138.
+- Pass rule: PASS (146 >= 146, 29 >= 28): the first packed-storage configuration to pass. Predictions (recall 27-31, base
+  143-150): confirmed. Same 88-B entry and capacity as the 5-bit format (5-bit v2 on this box: 143 / 134, 27/40).
+- 09:32 UTC: c=16 Workload A on K6V4 started (last B5 step); then the queued 3D-threshold verification and c=24 run, which per the
+  user's rule uses K6V4 (not a fail; 146 >= 143 and 29 >= 27).
+- Recall prompt by prompt: K6V4 packed vs 5-bit v2 lost 4, gained 6; vs K6V4 simulated lost 6, gained 2 (simulated 33 -> packed 29: the ~3-4-prompt simulation optimism seen before).

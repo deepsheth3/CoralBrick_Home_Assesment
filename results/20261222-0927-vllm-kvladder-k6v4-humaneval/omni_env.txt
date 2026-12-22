@@ -1,0 +1,1 @@
+omni env: env OMNI_KV_MODE= OMNI_KV_CONFIG= OMNI_KV_DIR=/workspace/omni OMNI_KV_LM5=/workspace/takehome/results/lm5_v2/codebooks_k6v4_rht.pt OMNI_KV_LM5_V2= OMNI_KV_LM5_V2_LEVELS= OMNI_KV_K6V4=1
