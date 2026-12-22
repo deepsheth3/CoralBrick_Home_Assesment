@@ -601,3 +601,14 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
   "ValueError: torch.cat(): expected a non-empty list of Tensors" inside the engine -> EngineDeadError; long-context set not run.
 - Fixes: prompts sent by Python reading the JSONL file; dump skips empty lists and never raises (errors go to
   /workspace/omni/capture_error.txt). Relaunched 00:28 UTC.
+
+### 2026-12-22 00:28-00:32 UTC: Run A (identity + capture) (results/20261222-0028-vllm-kvladder-omni-identity/)
+- Capture OK: 4 calibration prompts (33,040 / 33,175 / 33,381 / 38,618 prompt tokens, configs/omni_calib_prompts.tsv),
+  /workspace/omni/capture.pt (906 MB): 36 layers x 4,096 K/V tokens and 512 query tokens per layer.
+- Long-context set (after capture, same server) vs BF16 run 1: 8/40 exact (2/16, 3/14, 3/10), median divergence 14.
+  Threshold (near the 31/40 floor): NOT met. Stopped before the sweep to find out why.
+- Check 1 (falsified): recompilation after patching flash_attn.py. The identity server loaded the same AOT compile artifact
+  as the stock BF16 rung (torch_aot_compile/cf592ac6..., compile 0.35 s), same FLASH_ATTN backend, same KV 256,348 tokens.
+- Hypothesis 2 (testing next): the 4 calibration prompts ran first and share system/tool prefixes with the test sessions, so
+  the test requests reused prefix-cache KV computed inside different batches (MoE per-expert batching changes low-order bits),
+  which greedy decoding amplifies. BF16 runs 1 and 3 had no such warm-up. Test: fresh identity server, long-context set only.
