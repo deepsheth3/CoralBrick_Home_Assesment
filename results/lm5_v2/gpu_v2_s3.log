@@ -1,0 +1,41 @@
+start 07:17:25 UTC; installed int4 633cc3121382f7fe
+## (B1) ROT=1 accuracy, worst over layers 0, 1, 21, 35 (max abs diff / max |reference|)
+| path | ROT=1 vs entry point (vLLM rotations) | ROT=1 vs own math |
+|---|---|---|
+| decode (3D) | 0.0240 | 0.0250 |
+| prefill (2D) | 0.1273 | 0.0806 |
+
+## (A) breakdown, 1 x 64K decode, ms per call (median of 100)
+| part | ms |
+|---|---|
+| q.float() | 0.0186 |
+| single_rht(q) (hadacore) | 0.0638 |
+| q_rot.to(bf16) | 0.0192 |
+| attention kernel | 0.2050 |
+| reduce_segments | 0.0384 |
+| out.float() | 0.0180 |
+| single_rht(out, inverse) | 0.0624 |
+| / rht_norm | 0.0188 |
+| out.copy_(.to(bf16)) | 0.0257 |
+| sum of parts | 0.4698 |
+| whole entry call (unified_attention_int4, v2 path, incl. segm buffer allocation in the test harness) | 0.5742 |
+| (B2) ROT=1: kernel + reduce, no separate rotation calls | 0.2287 |
+| ROT=0 kernel + reduce (for comparison) | 0.2088 |
+
+## (A) breakdown, 16 x 40K decode, ms per call (median of 100)
+| part | ms |
+|---|---|
+| q.float() | 0.0181 |
+| single_rht(q) (hadacore) | 0.0638 |
+| q_rot.to(bf16) | 0.0199 |
+| attention kernel | 0.8422 |
+| reduce_segments | 0.0387 |
+| out.float() | 0.0179 |
+| single_rht(out, inverse) | 0.0616 |
+| / rht_norm | 0.0189 |
+| out.copy_(.to(bf16)) | 0.0263 |
+| sum of parts | 1.1074 |
+| whole entry call (unified_attention_int4, v2 path, incl. segm buffer allocation in the test harness) | 2.1419 |
+| (B2) ROT=1: kernel + reduce, no separate rotation calls | 1.0258 |
+| ROT=0 kernel + reduce (for comparison) | 0.8543 |
+end 07:17:45 UTC

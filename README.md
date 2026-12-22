@@ -1,88 +1,110 @@
-# A KV-cache codec for gpt-oss-120b on one H100: 3× the cache on real packed storage at a measured accuracy cost; decode not yet fast enough
+# A KV-cache codec for gpt-oss-120b on one H100: 3× the cache on real packed storage; against FP8 on the same GPU it has lower tail latency but half the goodput and a measured accuracy cost
 
-| | Result |
+| | Result (measured unless marked) |
 |---|---|
-| **My codec**, measured on packed storage | Hadamard rotation + per-layer 5-bit Lloyd-Max + per-vector scale: **766,887 tokens = 2.99× the BF16 KV cache**; HumanEval+ 144, recall 28/40: partial by the pass rule (stock 150, 32/40; vLLM's 4-bit: 132, 13/40 at 3.64×) |
-| **Its speed**, measured | 16 agent sessions: TTFT p90 **1.19 s** (meets 2 s; FP8 2.65 s), but ITL p90 **74 ms** (target 25 ms; FP8 46.5 ms): decode is the bottleneck |
-| **The bar to beat:** FP8, measured | 2× the KV cache: TTFT p90 ~9.5 s → 0.45 s at 8 agent sessions, accuracy unchanged |
-| **Why it matters:** the cache bottleneck | Stock vLLM runs out of KV cache at 8 concurrent coding-agent sessions: TTFT p90 ≈ 9.5 s |
-| **What failed** | vLLM 4-bit KV (fails accuracy) · TurboQuant (can't run gpt-oss) · my codec as first written (recall 1/40) · keeping the sliding-window layers in BF16 (−40% capacity, no speed-up) |
+| **My codec**, packed storage | Hadamard rotation + per-layer 5-bit Lloyd-Max + per-vector scale: **~765K tokens = 2.98–2.99× the BF16 KV cache**; HumanEval+ 143–144, recall 27–28/40: **partial** by the pass rule (stock 150, 32/40; vLLM's 4-bit: 132, 13/40 at 3.64×) |
+| **Against FP8, same GPU, 16 agent sessions** | TTFT p90 **0.66 s vs 1.87 s**, ITL p90 **36.8 vs 40.1 ms**, but median ITL 27.4 vs 17.8 ms: **38.6% vs 66.3%** of requests meet both targets, goodput **0.47 vs 0.89 req/s**. Both miss ITL p90 ≤ 25 ms |
+| **Why it matters:** the cache bottleneck | Stock vLLM runs out of KV cache at 8 concurrent coding-agent sessions: TTFT p90 ≈ 9.5 s. FP8 doubles the cache; at 16 sessions FP8's cache is full again (99.9%), the codec's is 62% full |
+| **What failed** | vLLM 4-bit KV (fails accuracy) · TurboQuant (can't run gpt-oss) · my codec as first written (recall 1/40) · keeping the sliding-window layers in BF16 (−40% capacity) · moving the rotations into the kernel (output 2.5–8% off its own reference) |
 
 **Setup:** gpt-oss-120b · vLLM 0.35.0 · 1× H100 80 GB · replay of real coding-agent sessions
 ([Open-SWE traces](configs/workload_a_README.md)) · targets: TTFT p90 ≤ 2 s, ITL p90 ≤ 25 ms.
 
 Dec 20: dry run to build and debug the harness and take first baselines on both engines. Dec 21: rebuilt on a fresh H100
-from pinned versions, reproduced the vLLM baseline, and did the optimization work. Dec 21 evening PT (Dec 22 UTC in the logs): packed-storage kernel.
+from pinned versions, reproduced the vLLM baseline, and did the optimization work. Dec 21 evening PT (Dec 22 UTC in the logs):
+packed-storage kernel (box 2), then a faster read path and the same-box FP8 comparison on a third H100 (box 3; boxes differ:
+the same kernel ran 18% faster on box 3, so only same-box rows are compared directly).
 
 ---
 
 ## 1. My KV codec
 
-| KV format | Bits / value | Capacity | HumanEval+ base | Recall | |
+### In Coral's terms (16 concurrent coding-agent sessions, one H100, same box, 20 minutes, measured)
+
+| | FP8 KV (one flag) | My codec (v2 read path) |
+|---|---|---|
+| Room left in the KV cache at peak | none (99.9% used) | 38% free |
+| Turns served from the prefix cache | 80% | 97% |
+| First token, 90th percentile | 1.87 s ✅ | **0.66 s** ✅ |
+| Time per output token, median / 90th percentile | **17.8** / 40.1 ms | 27.4 / **36.8** ms |
+| Requests meeting both latency targets | **66%** | 39% |
+| Requests completed in 20 minutes | **1,657** | 1,492 |
+| Accuracy (HumanEval+ base, recall) | 149, 32/40 (box 2) | 143, 27/40 |
+
+### Accuracy and capacity
+
+| KV format | Bits / value | Capacity | HumanEval+ base | Recall | Verdict |
 |---|---|---|---|---|---|
 | BF16 (stock) | 16 | 1× (256,348 tokens) | 150 | 32/40 | ✅ |
-| FP8 | 8 | 2× (513K tokens) | 149 | 32/40 | ✅ |
-| **My codec on packed storage** (measured) | **5.5** | **2.99× (766,887 tokens)** | **144** | **28/40** | ⚠️ partial (HumanEval+ 144 < 146; recall at the bar) |
+| FP8 | 8 | 2× (512,697 tokens) | 149 | 32/40 | ✅ |
+| **My codec, packed, v2 read path** (measured, box 3) | **5.5** | **2.98× (764,217 tokens)** | **143** | **27/40** | ⚠️ partial (143 < 146; 27 < 28) |
+| My codec, packed, first read path (measured, box 2) | 5.5 | 2.99× (766,887 tokens) | 144 | 28/40 | ⚠️ partial (144 < 146) |
 | My codec, simulated (run G and its repeat) | 5.25 | 3.0× (computed) | 147, 145 | 31/40, 31/40 | ✅ / ⚠️ |
 | … simulated, 5-bit without the scale | 5.0 | 3.2× (computed) | 146 | 33/40 | ✅ |
 | … simulated, 6-bit with the scale | 6.25 | 2.6× (computed) | 151 | 33/40 | ✅ |
 | My codec, as first written (simulated) | 5.5 | 2.9× (computed) | – | 1/40 | ❌ |
 | My codec + sliding-window layers kept in BF16 (measured) | – | 1.78× (456,222 tokens) | – | – | ❌ tried, failed |
-| vLLM `int4_per_token_head` (measured) | 4.5 | 3.6× | 132 | 13/40 | ❌ |
+| vLLM `int4_per_token_head` (measured) | 4.5 | 3.64× | 132 | 13/40 | ❌ |
 | vLLM int4 + 4 BF16 layers (measured) | 5.8 | 0.88× | 141 | 28/40 | ⚠️ partial |
 | vLLM TurboQuant | – | – | – | – | ❌ no gpt-oss support |
 
-Pass = HumanEval+ base ≥ 146 and recall ≥ 28/40. "Measured" rows are real runs; "simulated" rows quantize and dequantize
-each vector before a BF16 cache, so their accuracy is real but capacity is computed from bits per value.
+Pass = HumanEval+ base ≥ 146 and recall ≥ 28/40; fail = base ≤ 140 or recall ≤ 22. "Measured" rows are real runs;
+"simulated" rows quantize and dequantize each vector before a BF16 cache, so their accuracy is real but capacity is computed.
+The simulation ran about 3 recall prompts optimistic against packed storage (31 vs 28 / 27). The two packed read paths agree
+on recall only in total: v2 lost 8 and gained 7 prompts against the first path.
 
-**The codec:** a Hadamard rotation (vLLM's own, kept for the packed version), then each vector divided by its RMS, then
-each value mapped to one of 32 Lloyd-Max levels fitted per layer, per key/value, per head. Three changes from the original
-made it pass: per-layer codebooks, 5 bits instead of 4 (the 1-bit QJL residual dropped: at head size 64 it costs 1.5 bits
-per value), and the per-vector scale. Recall along the way: 1/40 → 20/40 → 31/40 (simulated).
+**The codec:** a Hadamard rotation (vLLM's own), then each vector divided by its RMS, then each value mapped to one of 32
+Lloyd-Max levels fitted per layer, per key/value, per head. Three changes from the original made it pass in simulation:
+per-layer codebooks, 5 bits instead of 4 (the 1-bit QJL residual dropped: at head size 64 it costs 1.5 bits per value), and
+the per-vector scale. Recall along the way: 1/40 → 20/40 → 31/40 (simulated).
 
-**Packed storage (measured):** built by extending vLLM's `int4_per_token_head` path; no new attention kernel. Per token and
-KV head: 64 five-bit codes in 40 bytes plus the fp32 scale in the existing scale slot = 88 bytes per K+V (int4: 72; BF16: 256),
-5.5 bits per value. Same format on all 36 layers. The server log confirms the path for every layer (codebooks loaded,
-88 bytes per entry). Unit test: packed codes and scales equal a PyTorch reference exactly; the stock int4 path is
-bitwise unchanged. Accuracy vs the simulation: HumanEval+ 144 vs 147 / 145; recall 28 vs 31, net by bucket −1 in
-20–32K (13/16 vs 14/16), 0 in 32–64K (11/14), −2 in 64–120K (4/10 vs 6/10). → [patches](patches/) · [kernel log](LOG.md)
+**Packed storage:** built by extending vLLM's `int4_per_token_head` path. Per token and KV head: 64 five-bit codes in 40
+bytes plus the fp32 scale = 88 bytes per K+V (int4: 72; BF16: 256), 5.5 bits per value, same format on all 36 layers. The
+server log shows the path on every layer. Unit tests: packed codes equal a PyTorch reference exactly; the stock int4 path is
+bitwise unchanged. → [patches](patches/) · [kernel log](LOG.md)
 
-**Speed (measured).** Single request, cold, on 3 prompts (26K / 52K / 92K tokens):
+**v2 read path** (switch `OMNI_KV_LM5_V2=1`; unset = the first path, bitwise): each token's 40 code bytes loaded as ten
+aligned 32-bit words and unpacked in registers (the first path gathered single bytes), levels stored in bf16, bf16 dot
+products, decode tile 64 with the 16 segments vLLM provides on H100. Per layer at 16 sessions × 40K context the decode read
+goes from 2.42 to 1.06 ms (2.29×); the output is within 0.9% of its own reference, 3% (decode) / 11% (prefill) from the first
+path's on the max-error metric. Keeping fp32 levels stayed within 0.5% of the first path but was only 1.13× faster at this shape.
 
-| | Time to first token (s) | Decode (tok/s) |
-|---|---|---|
-| BF16, FlashAttention (stock) | 0.91 / 2.27 / 5.29 | 207 / 192 / 177 |
-| BF16, vLLM Triton kernel | 2.15 / 7.63 / 24.46 | 167 / 129 / 96 |
-| vLLM int4 (Triton) | 3.37 / 12.49 / 38.50 | 128 / 104 / 81 |
-| My codec, first version | 16.04 / 61.04 / 185.37 | 89 / 61 / 43 |
-| **My codec, prefill tile fix** | **10.45\* / 12.41 / 37.72** | **89 / 62 / 43** |
+**Speed, single request, cold, 3 prompts (26K / 52K / 92K tokens):**
 
-\*Includes the one-time compile of the new tile (first request on a fresh server).
-
-Where the time went (micro-benchmark, one layer, 64K context): the prefill kernel re-decoded the whole cache for every 2
-query tokens (970 ms per 8K-token chunk vs 189 ms for int4 and 16.7 ms for FlashAttention). A 16-token query tile cut
-it to 163 ms with identical codes. Decode reads 1.09 ms per layer vs 0.89 ms for int4 and 0.10 ms for FlashAttention.
-
-**Under load (measured, 16 sessions, 20 minutes):**
-
-| 16 sessions | FP8 | FP8 + CPU offload | **My codec, packed** |
+| | Box | Time to first token (s) | Decode (tok/s) |
 |---|---|---|---|
-| KV capacity / peak use | 513K / 99% | 513K + host / 98% | **767K / 57%** |
-| Prefix-cache hit rate (GPU) | 74% | 79% | **97%** |
-| TTFT p90 | 2.65 s | 2.41 s | **1.19 s** ✅ |
-| ITL p90 | 46.5 ms | 42.0 ms | **73.7 ms** ❌ |
-| Requests meeting both targets | 63% | 72% | 13% |
-| Goodput | 0.79 req/s | 0.99 req/s | 0.09 req/s |
+| BF16, FlashAttention (stock) | 2 | 0.91 / 2.27 / 5.29 | 207 / 192 / 177 |
+| vLLM int4 (Triton) | 2 | 3.37 / 12.49 / 38.50 | 128 / 104 / 81 |
+| My codec, first version | 2 | 16.04 / 61.04 / 185.37 | 89 / 61 / 43 |
+| My codec, prefill tile fix | 2 | 10.45\* / 12.41 / 37.72 | 89 / 62 / 43 |
+| **My codec, v2 read path** | 3 | **4.54 / 8.63 / 16.39** | **129 / 114 / 97** |
 
-The codec run completed 888 requests against FP8's 1,511 in the same 20 minutes, so its sessions advanced less: peak KV
-and hit rate are not at matched progress. Decode is 98% of its request time.
+\*Includes the one-time compile of the new tile. Rows from different boxes are not directly comparable.
 
-**Ship readiness: not yet.** Memory and accuracy hold on real storage; decode speed needs a native kernel. FP8 is what I'd
-run in the meantime.
+### Load-test scorecard (16 sessions, 20 minutes, measured)
 
-**What is left:** a native decode kernel (decode is 11× slower than FlashAttention per layer, and that sets ITL), then
-unpack-once prefill (decode the referenced cache blocks once per layer into BF16 and run FlashAttention; planned in
-[LOG.md](LOG.md), not built).
+| Run | Box | KV tokens / peak | Prefix hits | TTFT p90 | ITL p50 / p90 | Meet both | Requests | Goodput |
+|---|---|---|---|---|---|---|---|---|
+| FP8 | 2 | 513K / 99% | 74% | 2.65 s | 16.7 / 46.5 ms | 63% | 1,511 | 0.79 req/s |
+| FP8 + CPU offload (56 GiB) | 2 | 513K + host / 98% | 79% | 2.41 s | 17.2 / 42.0 ms | 72% | 1,716 | 0.99 req/s |
+| My codec, first read path | 2 | 767K / 57% | 97% | 1.19 s | 46.0 / 73.7 ms | 13% | 888 | 0.09 req/s |
+| **FP8** | **3** | 513K / 99.9% | 80% | 1.87 s | 17.8 / 40.1 ms | 66% | 1,657 | 0.89 req/s |
+| **My codec, v2 read path** | **3** | 764K / 62% | 97% | 0.66 s | 27.4 / 36.8 ms | 39% | 1,492 | 0.47 req/s |
+
+Decode is 96–98% of request time in every run. Runs that complete fewer requests also advance their sessions less, so peak
+KV and hit rate are not at matched progress.
+
+**Ship readiness: not yet.** On the same GPU, FP8 completes 11% more requests and has 1.9× the goodput at stock accuracy;
+the codec wins tail latency (TTFT p90 2.8× lower) and keeps a third of its cache free, but its median decode is slower and its
+accuracy is partial. FP8 is what I'd run today.
+
+**What is left:**
+- A native decode kernel: v2's attention kernel alone takes 0.84 ms per layer at 16 × 40K, and the separate rotation / cast
+  launches add ~0.23 ms per call outside CUDA graphs (moving them into the kernel failed accuracy).
+- Skipping value reads for tiles with negligible attention: sized offline (16–53% of tiles below 1e-4 on full layers at
+  ~0.1% mean output error), but on randomly sampled keys, not real contexts: unverified.
+- K 6-bit + V 4-bit (same 88 bytes): offline, key error halves and value error rises 3.8×; accuracy on gpt-oss not yet known.
+- Unpack-once prefill through FlashAttention: planned in [LOG.md](LOG.md), not built.
 
 → [Codec study, with per-layer errors](results/omni_report.md)
 
@@ -98,7 +120,7 @@ unpack-once prefill (decode the referenced cache blocks once per layer into BF16
 | HumanEval+ (base / plus, of 164) | 150 / 140 | 149 / 137 |
 | Long-context recall (40 prompts, 20–120K tokens) | 32 / 40 | 32 / 40 |
 
-One flag (`--kv-cache-dtype fp8`). At 16 sessions the cache fills again (TTFT p90 2.6 s).
+One flag (`--kv-cache-dtype fp8`). Box 2. At 16 sessions the cache fills again (peak 99–100%; TTFT p90 2.65 s on box 2, 1.87 s on box 3).
 → [All runs and the KV ladder](results/submission_snapshot.md)
 
 ## 3. Baseline and bottleneck: stock vLLM

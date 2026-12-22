@@ -1352,3 +1352,74 @@ All three servers: 36/36 "OMNI_KV_LM5_V2 read path first run" lines, 0 fallback 
   888 / 1,511; goodput 0.467 vs 0.086 / 0.785). ITL p50 27.4 ms vs FP8's 16.7 ms is why fewer requests meet the 25 ms target
   even though the p90 is lower.
 - 07:12 UTC: GPU idle (0 MiB). Session-3 script (run_v2_s3.sh) not run yet.
+
+### 2026-12-22 07:17 UTC: Session 3 on box 3 (scripts/lm5/v2/run_v2_s3.sh; results/lm5_v2/gpu_v2_s3.log; 20 s)
+(A) Breakdown of the v2 read call (server config: bf16 levels, tile 64 / 4 warps, 16 segments), ms per call, each part alone:
+| part | 1 x 64K | 16 x 40K |
+|---|---|---|
+| q.float() | 0.0186 | 0.0181 |
+| single_rht(q) (hadacore) | 0.0638 | 0.0638 |
+| q_rot.to(bf16) | 0.0192 | 0.0199 |
+| attention kernel | 0.2050 | 0.8422 |
+| reduce_segments | 0.0384 | 0.0387 |
+| out.float() | 0.0180 | 0.0179 |
+| single_rht(out, inverse) | 0.0624 | 0.0616 |
+| / rht_norm | 0.0188 | 0.0189 |
+| out.copy_(.to(bf16)) | 0.0257 | 0.0263 |
+| sum of parts | 0.4698 | 1.1074 |
+| whole entry call (test harness, incl. its segm-buffer allocation) | 0.5742 | 2.1419 |
+Rotation + cast + copy launches: 0.227 ms (1 x 64K) / 0.226 ms (16 x 40K) = 48% / 20% of the sum of parts. These are eager,
+one-at-a-time timings; inside the server's CUDA graphs launch gaps shrink, so they overstate the small ops.
+(B) ROT=1: accuracy (worst over layers 0/1/21/35): vs entry point (vLLM's own rotations) decode 2.40% / prefill 12.73%; vs own math
+decode 2.50% / prefill 8.06%. FAILS the <= 1% own-math gate. The CPU check showed the rotation logic exact (<= 4.3e-7 on
+exactly-rotatable inputs); on GPU the in-kernel q_rot (fp32 ieee dot, round to nearest even) rounds differently from vLLM's
+hadacore path, and this attention is sensitive to q_rot rounding (see diag). Time: ROT=1 kernel + reduce 0.2287 ms vs ROT=0
+kernel + reduce 0.2088 (1 x 64K); 1.0258 vs 0.8543 (16 x 40K): the in-kernel rotations cost 0.02 / 0.17 ms; vs the sum of
+parts it saves 0.24 / 0.08 ms.
+Verdict on the prediction ("kernel + reduce + < 0.005 ms; saves 0.04-0.06 ms per call"): falsified on cost (+0.02 / +0.17 ms)
+and on saving (0.24 / 0.08 ms in eager timing, larger than predicted because the separate rotation ops cost more).
+Step-3 condition (own-math <= 1% AND >= 0.03 ms saved at 16 x 40K): NOT met (accuracy fails). ROT=1 not wired; step 4 skipped.
+
+### 2026-12-22 07:20 UTC: Same-box FP8 c=16 (user-approved), prediction before the run
+- Command as box 2's Run C: `run_baseline.sh vllm 16 fp8kv --kv-cache-dtype fp8` (fresh server, Workload A, 20 min). FP8 uses
+  the FLASH_ATTN backend (original flash_attn.py, sha256 2bddc72b); OMNI_* unset.
+- Prediction: close to box 2's FP8 c=16 (goodput 0.785, TTFT p90 2.65 s, ITL p90 46.5 ms, 1,511 requests, KV ~513K at 99% peak,
+  hit 73.6%) with box 3 a little faster (FlashAttention 4-5%): goodput 0.75-0.95 req/s, TTFT p90 2-3 s, ITL p90 40-48 ms,
+  1,500-1,650 requests. Against v2 on this box: FP8 higher goodput and share meeting both targets; v2 better TTFT p90 and
+  ITL p90 (v2: 0.66 s / 36.8 ms).
+
+### 2026-12-22 ~07:35 UTC: Optional run (user): simulated K6 + V4 + scale, prediction before the run
+- Codebooks fitted on the Mac for the simulation path of run G (scripts/omni/fit_k6v4_sim.py: normalized WHT, fp16 rms; K 64
+  levels; V 16 levels repeated x4 to fit the hook's [36,2,8,C] format = exact 16-level quantization): results/omni_sweep/
+  codebooks_k6v4_scale.pt, cfg_k6v4_scale.json. Offline (same code and seed for all three; results/omni_sweep/k6v4_sim_summary.md):
+  lm5_scale (run G) key 0.0433 / value 0.00239 / score 0.0461; lm6_scale 0.0231 / 0.00073 / 0.0251; K6+V4 0.0231 / 0.00906 / 0.0591
+  (lm5 / lm6 reproduce lm56_summary.md exactly). Bits/value as billed for G: 5.25 (packed: 88 B = 5.5 incl. fp32 scale).
+- Run: same simulation path as run G (OMNI_KV_MODE=omni hook in flash_attn.py, BF16 cache), recall v2 then HumanEval+, fresh server
+  each; original flash_attn.py restored and sha256-checked afterwards.
+- Prediction: keys as sharp as lm6+scale, values ~3.8x noisier than lm5: recall 30-33/40 (G 31, lm6+scale 33), HumanEval+ base
+  145-150 (G 147, lm6+scale 151). Reminder: the simulation ran ~3 recall prompts optimistic against packed storage (G 31 vs
+  packed 28 / 27).
+
+### 2026-12-22 07:18-07:42 UTC: Same-box FP8 c=16 (box 3; results/20261222-0718-vllm-fp8kv-box3-workloadA-c16/)
+- 36 layers FLASH_ATTN [kv_cache=fp8], KV 512,697 tokens (same as box 2); no OMNI lines; aiperf exit 0; 1 error record of 1,657
+  (InvalidInferenceResultError: empty completion, as in earlier runs); GPU 0 MiB after.
+| c=16, box 3 | FP8 | v2 bf16 levels |
+|---|---|---|
+| KV capacity / peak use | 512,697 / 99.9% | 764,217 / 62.3% |
+| prefix-cache hit rate (GPU) | 79.8% | 97.4% |
+| TTFT p50 / p90 / p99 (s) | 0.19 / 1.87 / 5.28 | 0.34 / 0.66 / 1.91 |
+| ITL p50 / p90 / p99 (ms) | 17.8 / 40.1 / 98.4 | 27.4 / 36.8 / 60.5 |
+| requests completed (20 min) | 1,657 | 1,492 |
+| output tokens/s | 538 | 482 |
+| requests meeting both targets | 66.3% | 38.6% |
+| goodput (req/s) | 0.887 | 0.467 |
+| time per request: prefill / decode (s), decode share | 0.41 / 11.03, 96% | 0.29 / 12.46, 98% |
+- Prediction verdicts: goodput 0.75-0.95 confirmed (0.887); TTFT p90 2-3 s falsified (1.87 s: meets the 2 s target on this box,
+  box 2 gave 2.65 s); ITL p90 40-48 ms confirmed (40.1); requests 1,500-1,650 falsified narrowly (1,657); FP8 higher goodput and
+  share meeting both than v2: confirmed; v2 better TTFT p90 and ITL p90: confirmed (0.66 vs 1.87 s; 36.8 vs 40.1 ms).
+- Same box: FP8 completes 11% more requests and has 1.9x the goodput; v2 has lower tail latency (TTFT p90 2.8x lower, ITL p90
+  8% lower, p99 38% lower) but higher median ITL (27.4 vs 17.8 ms), which is what costs it the 25 ms target per request.
+  Both miss ITL p90 <= 25 ms. FP8's cache is full (99.9%) with 80% prefix hits; v2's is 62% full with 97% hits.
+- 07:43 UTC: optional K6+V4 simulated run started (scripts/omni/run_k6v4_sim.sh): original flash_attn.py sha256 OK before
+  patching, hook diff identical to patches/flash_attn.py.diff.
+- 07:44 UTC: README updated (same-box FP8 comparison, In Coral's terms table, load scorecard with box column, pass-rule verdicts, ship readiness, what is left).
