@@ -42,6 +42,7 @@ the same kernel ran 18% faster on box 3, so only same-box rows are compared dire
 | My codec, simulated (run G and its repeat) | 5.25 | 3.0× (computed) | 147, 145 | 31/40, 31/40 | ✅ / ⚠️ |
 | … simulated, 5-bit without the scale | 5.0 | 3.2× (computed) | 146 | 33/40 | ✅ |
 | … simulated, 6-bit with the scale | 6.25 | 2.6× (computed) | 151 | 33/40 | ✅ |
+| … simulated, keys 6-bit + values 4-bit with the scale (same 88 bytes packed as 5-bit) | 5.25 | 3.0× (computed) | 150 | 33/40 | ✅ (simulation ran ~3 recall prompts optimistic) |
 | My codec, as first written (simulated) | 5.5 | 2.9× (computed) | – | 1/40 | ❌ |
 | My codec + sliding-window layers kept in BF16 (measured) | – | 1.78× (456,222 tokens) | – | – | ❌ tried, failed |
 | vLLM `int4_per_token_head` (measured) | 4.5 | 3.64× | 132 | 13/40 | ❌ |
@@ -103,7 +104,7 @@ accuracy is partial. FP8 is what I'd run today.
   launches add ~0.23 ms per call outside CUDA graphs (moving them into the kernel failed accuracy).
 - Skipping value reads for tiles with negligible attention: sized offline (16–53% of tiles below 1e-4 on full layers at
   ~0.1% mean output error), but on randomly sampled keys, not real contexts: unverified.
-- K 6-bit + V 4-bit (same 88 bytes): offline, key error halves and value error rises 3.8×; accuracy on gpt-oss not yet known.
+- K 6-bit + V 4-bit (same 88 bytes): passes in simulation (150, 33/40); not yet built on packed storage.
 - Unpack-once prefill through FlashAttention: planned in [LOG.md](LOG.md), not built.
 
 → [Codec study, with per-layer errors](results/omni_report.md)

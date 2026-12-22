@@ -1423,3 +1423,16 @@ Step-3 condition (own-math <= 1% AND >= 0.03 ms saved at 16 x 40K): NOT met (acc
 - 07:43 UTC: optional K6+V4 simulated run started (scripts/omni/run_k6v4_sim.sh): original flash_attn.py sha256 OK before
   patching, hook diff identical to patches/flash_attn.py.diff.
 - 07:44 UTC: README updated (same-box FP8 comparison, In Coral's terms table, load scorecard with box column, pass-rule verdicts, ship readiness, what is left).
+
+### 2026-12-22 07:42-07:52 UTC: Simulated K6 + V4 + scale (box 3; results/20261222-0742-...-omni-k6v4-scale-recall, -0747-...-humaneval)
+- Same simulation path as run G (OMNI_KV_MODE=omni, cfg_k6v4_scale.json, BF16 cache: 36 FLASH_ATTN layers, KV 249,985); 0 errors.
+  Original flash_attn.py restored 07:52, sha256 2bddc72b... OK (results/_setup/box3/k6v4_sim.log).
+| simulated (5.25 bits billed as G; packed would be 88 B = 5.5) | HumanEval+ base / plus | recall v2 | 20-32K | 32-64K | 64-120K |
+|---|---|---|---|---|---|
+| run G (lm5 + scale, box 2) | 147 / 141 | 31/40 | 14/16 | 11/14 | 6/10 |
+| lm6 + scale (6.25 bits, box 2) | 151 / 138 | 33/40 | 13/16 | 13/14 | 7/10 |
+| K6 + V4 + scale (box 3) | 150 / 145 | 33/40 | 14/16 | 13/14 | 6/10 |
+  vs G: lost 3, gained 5; vs lm6+scale: lost 2, gained 2. Pass rule: PASS (150 >= 146, 33 >= 28).
+- Prediction (recall 30-33, base 145-150): confirmed (33, 150). Simulated, so expect it optimistic against packed storage by
+  about 3 recall prompts (G 31 simulated vs 28 / 27 packed). Different box from G (box 2), same model and code path.
+- 07:53 UTC: README: K6+V4 simulated row added; its 'what is left' bullet updated (was 'accuracy not yet known'). GPU idle (0 MiB) since 07:52 UTC.

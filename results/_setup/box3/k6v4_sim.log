@@ -1,0 +1,7 @@
+/workspace/envs/vllm/lib/python3.12/site-packages/vllm/v1/attention/backends/flash_attn.py: OK
+patched; diff lines: 37
+hook diff identical to patches/flash_attn.py.diff
+recall done 07:47
+humaneval done 07:52
+/workspace/envs/vllm/lib/python3.12/site-packages/vllm/v1/attention/backends/flash_attn.py: OK
+ORIGINAL RESTORED 07:52

@@ -1,0 +1,6 @@
+label=omni-k6v4-scale-recall flags= startup_s=145 healthy=1
+(EngineCore pid=7514) INFO 12-22 07:43:27 [utils.py:415]   attention |    36 | FLASH_ATTN                                        | model.layers.[0-35].attn.attn
+(EngineCore pid=7514) INFO 12-22 07:43:42 [gpu_worker.py:866] Available KV cache memory: 14.05 GiB
+(EngineCore pid=7514) INFO 12-22 07:45:07 [kv_cache_utils.py:1218] GPU KV cache size: 249,985 tokens, Maximum concurrency for 131,072 tokens per request: 1.91x
+(EngineCore pid=7514) INFO 12-22 07:45:07 [extensible_kv_cache.py:546] Extended KV cache to 4400 blocks (9.67 GiB).
+gpu_mem_after_MiB=0
