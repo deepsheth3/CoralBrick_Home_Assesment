@@ -675,3 +675,14 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 ### Run G hypothesis (logged before the run): lm5_scale, no protected layers, no QJL
 - Config results/omni_sweep/cfg_lm5_scale.json; 5.25 bits/elem -> computed capacity 16/5.25 = 3.05x BF16.
 - Hypothesis: PASS (HumanEval+ base >= 146 and recall v2 >= 28/40). FAIL = base <= 140 or recall <= 22; otherwise PARTIAL.
+
+### 2026-12-22 01:03-01:11 UTC: Run G: lm5_scale (results/20261222-0103-vllm-kvladder-omni-lm5-scale/) - PASS
+- Config: per-layer (layer, K/V, head) 32-level Lloyd-Max on RMS-normalized rotated vectors (fp16 scale), no QJL, no protection,
+  no outlier exemption; 5.25 bits/elem -> computed capacity 3.05x BF16. Startup 131 s. Harmony warnings 1.
+- HumanEval+ 147 / 141 (BF16 150, 148 / 140, 136). Recall v2 31/40 (BF16 32/40; lost 6, gained 5); by bucket 14/16, 11/14,
+  6/10 (BF16 14/16, 12/14, 6/10); by depth 0.1 9/13, 0.5 5/9, 0.9 17/18 (BF16 9/13, 8/9, 15/18).
+- Verdict: PASS (hypothesis confirmed). Run H (6-bit) not needed.
+
+### Run D hypothesis (logged before the run): int4_uniform simulation, recall v2 only
+- Config OMNI_KV_MODE=int4_uniform (mirror of vLLM int4_per_token_head), on FLASH_ATTN with BF16 storage.
+- Hypothesis: the simulation reproduces the real int4 run: recall v2 close to 13/40 (real int4_per_token_head).

@@ -1,0 +1,1 @@
+omni env: env OMNI_KV_MODE=omni OMNI_KV_CONFIG=/workspace/takehome/results/omni_sweep/cfg_lm5_scale.json OMNI_KV_DIR=/workspace/omni
