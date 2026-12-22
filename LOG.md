@@ -1106,3 +1106,63 @@ D. GPU script (NOT run; box stopped): scripts/lm5/v2/run_v2_gpu.sh -> results/lm
    Predictions (before any GPU run): fastest = LOAD 1 + TABLE 1 + DOT_BF16 1; decode 0.45-0.6 ms vs measured ~1.09 ms
    (target <= 0.55 ms: about even odds); DOT_BF16=1 vs own-math reference <= 1% max; vs the exact reference about the same
    gap as the measured kernel (4-17% max, dominated by the bf16 rotated q); vs the measured kernel 1-3% max.
+
+### 2026-12-22 05:45-05:52 UTC: Box 3 setup (NEW machine: a different physical H100 from all earlier runs; box 2 could not be restarted)
+- ssh -p 56642 root@152.42.139.251. GPU: NVIDIA H100 80GB HBM3, 81,559 MiB, VBIOS 96.00.89.00.01 (box 2: 96.00.84.00.03).
+  Driver 595.99.02, CUDA 13.2 (driver max; nvcc 13.2) - box 1 ran the same cu132 build on CUDA 13.2. Ubuntu 24.04.5,
+  Python 3.12.3, 20 CPUs, 235 GB RAM, 256 GB overlay disk. Timings on this box are not directly comparable with box 2's.
+- /workspace/envs/vllm: `uv pip install vllm==0.35.0 torch==2.14.0 --torch-backend=cu132` (as box 2), then anthropic and
+  fastapi-cli pinned to the recorded versions (installed 2.24.0 / 0.0.35): pip freeze now identical to
+  results/_setup/env_freeze_20261221/pip_freeze_vllm.txt (200 packages). vllm 0.35.0, torch 2.14.0+cu132, triton 3.8.0,
+  CUDA available.
+- Repo: GitHub clone refused (private repo, no credentials on the box; user chose: copy from the Mac). git bundle of the Mac's
+  main = origin/main d3d628ff (fetched), cloned on the box, HEAD d3d628ff, origin URL set (no credentials: pushes stay on the Mac).
+- capture.pt copied from the Mac: sha256 78b43415c8fb6dd2... OK.
+- Installed vLLM files before patching = recorded originals (sha256 of int4_per_token_head 3d42a06f, triton_attn 8f80fcc3,
+  triton_reshape_and_cache_flash c04f325a, triton_unified_attention 804f6414, flash_attn 2bddc72b). Measured LM5 build rebuilt
+  from patches/*.orig + *.lm5.diff: int4_per_token_head.py 44be45ed (BLOCK_M 128; same as the Mac rebuild), triton_attn.py
+  57355af8 (same as box 2's /workspace/lm5 copy with the one-time LM5 log lines); installed with scripts/lm5/lm5_install.sh.
+- Model download started in the background (tmux model, same revision b5c939de and excludes as scripts/download_model.sh,
+  log /workspace/model_download.log). Not needed for the v2 session.
+- Model download finished 05:48 UTC (DL_EXIT 0): 26 files, 65,276,859,410 bytes = results/_setup/model_verify.txt. Not loaded.
+  Box-3 setup records: results/_setup/box3/ (install log, pip freeze, nvidia-smi, download log).
+
+### 2026-12-22 05:51:45-05:53:26 UTC: Step D GPU session on box 3 (scripts/lm5/v2/run_v2_gpu.sh; results/lm5_v2/gpu_v2.log)
+Box 3 is a different physical H100 from the earlier runs: only the same-session measured-vs-v2 comparisons below are like
+for like (measured decode read here 0.897 ms vs 1.091 ms on box 2). No model load, no server. Took 1.7 min (estimate 10-12).
+- (0) M1 exact checks on the installed measured build: code mismatches 0, scale 1.4e-7, dequant 2.3e-7, stock int4 write
+  0 bytes / attention 0 elements differ (identical to box 2).
+- (1) accuracy, worst over layers 0/1/21/35 (max abs diff / max |reference|):
+  | path | kernel | vs measured | vs exact fp32 ref | vs own-math ref |
+  |---|---|---|---|---|
+  | decode (3D) | measured | 0 | 0.0640 | - |
+  | decode (3D) | v2, DOT_BF16=0 (all 4 LOAD x TABLE) | 0.0217 | 0.0727 | 0.0046 |
+  | decode (3D) | v2, DOT_BF16=1 (all 4) | 0.0217 | 0.0727 | 0.0087 |
+  | prefill (2D) | measured | 0 | 0.1694 | - |
+  | prefill (2D) | v2, DOT_BF16=0 (all 4) | 0.0860 | 0.2192 | 0.0061 |
+  | prefill (2D) | v2, DOT_BF16=1 (all 4) | 0.0872 | 0.2192 | 0.0061 |
+  All 8 variants pass the gate (own-math <= 1% on decode and prefill). LOAD and TABLE do not change the numbers (same values,
+  different loads). The extra distance from the measured kernel and from the exact reference is the same with fp32 and bf16
+  dots, so it comes from storing the levels in bf16 (the measured kernel uses fp32 levels), not from the bf16 dot.
+- (2) decode read, 1 q x 64K, ms (median), same session:
+  | kernel (16 segments, tile 16, 4 warps) | ms |
+  |---|---|
+  | measured LM5 | 0.897 |
+  | v2 LOAD=0 TABLE=0 DOT_BF16=0 / 1 | 0.793 / 0.788 |
+  | v2 LOAD=0 TABLE=1 DOT_BF16=0 / 1 | 1.583 / 1.607 |
+  | v2 LOAD=1 TABLE=0 DOT_BF16=0 / 1 | 0.608 / 0.604 |
+  | v2 LOAD=1 TABLE=1 DOT_BF16=0 / 1 | 0.690 / 0.669 |
+  Sweep on the fastest passing variant (LOAD=1 TABLE=0 DOT_BF16=1), 36 settings: best 64 segments, tile 32, 1 warp
+  = 0.339 ms (2.64x the measured kernel); 0.339-0.35 ms for several 32/64-segment settings; tile 16 / 16 segments worst.
+  Prefill read, 8192 q x 64K: measured 168.1 ms; v2 (same variant, BLOCK_M 128, 4 warps) tile 32: 91.0 ms, tile 64: 78.6 ms.
+- Verdicts on the logged predictions:
+  (1) "fastest = LOAD 1 + TABLE 1 + DOT_BF16 1": FALSIFIED. Fastest is LOAD 1 + TABLE 0 (+ DOT_BF16 1 by 0.004 ms). The pair table
+      is slower: 0.669 vs 0.604 ms with word loads, and 2x slower with byte loads (1.6 vs 0.79 ms).
+  (2) "decode 0.45-0.6 ms": at the default knobs the fastest variant is 0.604 ms (just above the range); after the sweep 0.339 ms
+      (below it). Target <= 0.55 ms: MET by the swept setting (0.339 ms; 2.64x, goal was >= 2x). Not met at default knobs.
+  (3) "DOT_BF16=1 vs own-math <= 1% max": CONFIRMED (0.87% decode, 0.61% prefill).
+  (4) "vs exact about the same gap as the measured kernel": decode confirmed (7.3% vs 6.4%); prefill FALSIFIED (21.9% vs 16.9%).
+  (5) "vs measured 1-3% max": decode confirmed (2.2%); prefill FALSIFIED (8.6-8.7%).
+  The bf16 levels (A3) cost accuracy on these max-error metrics, mainly in prefill. Whether that shows up in HumanEval+ /
+  recall is untested; an fp32-level table variant (same loads) would isolate it.
+- Not done (user): v2 not wired into the server; no server started. GPU idle at 05:53 UTC (0 MiB, no processes).

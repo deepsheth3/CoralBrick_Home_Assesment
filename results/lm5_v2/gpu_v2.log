@@ -1,0 +1,98 @@
+start 05:51:45 UTC; GPU: NVIDIA H100 80GB HBM3, 0 MiB
+installed int4 sha256: 44be45ed0774e71b
+## 0. M1 exact checks (installed build vs patches/int4_per_token_head.py.orig)
+layer 0 done
+layer 1 done
+layer 21 done
+layer 35 done
+code mismatches: 0
+code mismatch max |delta|: 0
+scale max rel diff: 1.41e-07
+dequant max rel diff (matching codes): 2.34e-07
+attention max abs err / max |out| (3D decode): 0.0641
+attention max abs err / max |out| (2D): 0.168
+stock write: bytes differing (patched vs original): 0
+stock attention: elements differing (patched vs original): 0
+## 1. accuracy (max abs diff / max |reference|), worst over layers 0, 1, 21, 35
+| path | kernel | vs measured | vs exact fp32 ref | vs own-math ref |
+|---|---|---|---|---|
+| 3D decode | measured | 0.0000 | 0.0640 | nan |
+| 3D decode | v2 LOAD=0 TABLE=0 DOT_BF16=0 | 0.0217 | 0.0727 | 0.0046 |
+| 3D decode | v2 LOAD=0 TABLE=0 DOT_BF16=1 | 0.0217 | 0.0727 | 0.0087 |
+| 3D decode | v2 LOAD=0 TABLE=1 DOT_BF16=0 | 0.0217 | 0.0727 | 0.0046 |
+| 3D decode | v2 LOAD=0 TABLE=1 DOT_BF16=1 | 0.0217 | 0.0727 | 0.0087 |
+| 3D decode | v2 LOAD=1 TABLE=0 DOT_BF16=0 | 0.0217 | 0.0727 | 0.0046 |
+| 3D decode | v2 LOAD=1 TABLE=0 DOT_BF16=1 | 0.0217 | 0.0727 | 0.0087 |
+| 3D decode | v2 LOAD=1 TABLE=1 DOT_BF16=0 | 0.0217 | 0.0727 | 0.0046 |
+| 3D decode | v2 LOAD=1 TABLE=1 DOT_BF16=1 | 0.0217 | 0.0727 | 0.0087 |
+| 2D prefill | measured | 0.0000 | 0.1694 | nan |
+| 2D prefill | v2 LOAD=0 TABLE=0 DOT_BF16=0 | 0.0860 | 0.2192 | 0.0061 |
+| 2D prefill | v2 LOAD=0 TABLE=0 DOT_BF16=1 | 0.0872 | 0.2192 | 0.0061 |
+| 2D prefill | v2 LOAD=0 TABLE=1 DOT_BF16=0 | 0.0860 | 0.2192 | 0.0061 |
+| 2D prefill | v2 LOAD=0 TABLE=1 DOT_BF16=1 | 0.0872 | 0.2192 | 0.0061 |
+| 2D prefill | v2 LOAD=1 TABLE=0 DOT_BF16=0 | 0.0860 | 0.2192 | 0.0061 |
+| 2D prefill | v2 LOAD=1 TABLE=0 DOT_BF16=1 | 0.0872 | 0.2192 | 0.0061 |
+| 2D prefill | v2 LOAD=1 TABLE=1 DOT_BF16=0 | 0.0860 | 0.2192 | 0.0061 |
+| 2D prefill | v2 LOAD=1 TABLE=1 DOT_BF16=1 | 0.0872 | 0.2192 | 0.0061 |
+
+## 2. micro-benchmark (synthetic, one sequence, 64K context, ms per call, median)
+| decode read, 1 q x 64K | ms | passes accuracy (own-math <= 1%, decode and prefill) |
+|---|---|---|
+| measured LM5 (BLOCK_M 128 build), 16 segments, tile 16, 4 warps | 0.897 | (reference) |
+| v2 LOAD=0 TABLE=0 DOT_BF16=0, 16 segments, tile 16, 4 warps | 0.793 | yes |
+| v2 LOAD=0 TABLE=0 DOT_BF16=1, 16 segments, tile 16, 4 warps | 0.788 | yes |
+| v2 LOAD=0 TABLE=1 DOT_BF16=0, 16 segments, tile 16, 4 warps | 1.583 | yes |
+| v2 LOAD=0 TABLE=1 DOT_BF16=1, 16 segments, tile 16, 4 warps | 1.607 | yes |
+| v2 LOAD=1 TABLE=0 DOT_BF16=0, 16 segments, tile 16, 4 warps | 0.608 | yes |
+| v2 LOAD=1 TABLE=0 DOT_BF16=1, 16 segments, tile 16, 4 warps | 0.604 | yes |
+| v2 LOAD=1 TABLE=1 DOT_BF16=0, 16 segments, tile 16, 4 warps | 0.690 | yes |
+| v2 LOAD=1 TABLE=1 DOT_BF16=1, 16 segments, tile 16, 4 warps | 0.669 | yes |
+
+knob sweep for v2 LOAD=1 TABLE=0 DOT_BF16=1:
+| segments | tile | warps | ms |
+|---|---|---|---|
+| 16 | 16 | 1 | 0.763 |
+| 16 | 16 | 2 | 0.621 |
+| 16 | 16 | 4 | 0.596 |
+| 16 | 16 | 8 | 0.602 |
+| 16 | 32 | 1 | 0.609 |
+| 16 | 32 | 2 | 0.539 |
+| 16 | 32 | 4 | 0.486 |
+| 16 | 32 | 8 | 0.461 |
+| 16 | 64 | 1 | 0.631 |
+| 16 | 64 | 2 | 0.451 |
+| 16 | 64 | 4 | 0.392 |
+| 16 | 64 | 8 | 0.434 |
+| 32 | 16 | 1 | 0.503 |
+| 32 | 16 | 2 | 0.439 |
+| 32 | 16 | 4 | 0.438 |
+| 32 | 16 | 8 | 0.454 |
+| 32 | 32 | 1 | 0.431 |
+| 32 | 32 | 2 | 0.397 |
+| 32 | 32 | 4 | 0.363 |
+| 32 | 32 | 8 | 0.383 |
+| 32 | 64 | 1 | 0.431 |
+| 32 | 64 | 2 | 0.381 |
+| 32 | 64 | 4 | 0.343 |
+| 32 | 64 | 8 | 0.346 |
+| 64 | 16 | 1 | 0.377 |
+| 64 | 16 | 2 | 0.357 |
+| 64 | 16 | 4 | 0.363 |
+| 64 | 16 | 8 | 0.479 |
+| 64 | 32 | 1 | 0.339 |
+| 64 | 32 | 2 | 0.340 |
+| 64 | 32 | 4 | 0.376 |
+| 64 | 32 | 8 | 0.380 |
+| 64 | 64 | 1 | 0.342 |
+| 64 | 64 | 2 | 0.350 |
+| 64 | 64 | 4 | 0.364 |
+| 64 | 64 | 8 | 0.353 |
+
+BEST decode: v2 LOAD=1 TABLE=0 DOT_BF16=1, segments 64, tile 32, warps 1: 0.339 ms vs measured 0.897 ms (2.64x); target <= 0.55 ms
+
+| prefill read, 8192 q x 64K | ms |
+|---|---|
+| measured LM5 (BLOCK_M 128) | 168.1 |
+| v2 best variant, tile 32, 4 warps | 91.0 |
+| v2 best variant, tile 64, 4 warps | 78.6 |
+end 05:53:26 UTC
