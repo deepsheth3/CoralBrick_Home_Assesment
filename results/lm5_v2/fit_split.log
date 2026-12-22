@@ -1,0 +1,44 @@
+05:24:00
+layer  0 lm5_scale: K 0.0229 V 0.00264 | lm6_scale: K 0.0121 V 0.00110 | k6v4_scale: K 0.0121 V 0.00913
+layer  1 lm5_scale: K 0.0375 V 0.00239 | lm6_scale: K 0.0197 V 0.00072 | k6v4_scale: K 0.0197 V 0.00910
+layer  2 lm5_scale: K 0.0238 V 0.00240 | lm6_scale: K 0.0129 V 0.00073 | k6v4_scale: K 0.0129 V 0.00914
+layer  3 lm5_scale: K 0.0348 V 0.00239 | lm6_scale: K 0.0180 V 0.00072 | k6v4_scale: K 0.0180 V 0.00906
+layer  4 lm5_scale: K 0.0227 V 0.00238 | lm6_scale: K 0.0118 V 0.00071 | k6v4_scale: K 0.0118 V 0.00904
+layer  5 lm5_scale: K 0.0316 V 0.00241 | lm6_scale: K 0.0167 V 0.00073 | k6v4_scale: K 0.0167 V 0.00913
+layer  6 lm5_scale: K 0.0240 V 0.00239 | lm6_scale: K 0.0127 V 0.00073 | k6v4_scale: K 0.0127 V 0.00908
+layer  7 lm5_scale: K 0.0361 V 0.00239 | lm6_scale: K 0.0191 V 0.00072 | k6v4_scale: K 0.0191 V 0.00908
+layer  8 lm5_scale: K 0.0299 V 0.00238 | lm6_scale: K 0.0158 V 0.00073 | k6v4_scale: K 0.0158 V 0.00906
+layer  9 lm5_scale: K 0.0390 V 0.00240 | lm6_scale: K 0.0208 V 0.00073 | k6v4_scale: K 0.0208 V 0.00910
+layer 10 lm5_scale: K 0.0366 V 0.00239 | lm6_scale: K 0.0198 V 0.00072 | k6v4_scale: K 0.0198 V 0.00907
+layer 11 lm5_scale: K 0.0491 V 0.00238 | lm6_scale: K 0.0259 V 0.00072 | k6v4_scale: K 0.0259 V 0.00905
+layer 12 lm5_scale: K 0.0307 V 0.00238 | lm6_scale: K 0.0169 V 0.00073 | k6v4_scale: K 0.0169 V 0.00901
+layer 13 lm5_scale: K 0.0654 V 0.00240 | lm6_scale: K 0.0345 V 0.00073 | k6v4_scale: K 0.0345 V 0.00911
+layer 14 lm5_scale: K 0.0565 V 0.00235 | lm6_scale: K 0.0296 V 0.00071 | k6v4_scale: K 0.0296 V 0.00894
+layer 15 lm5_scale: K 0.0481 V 0.00240 | lm6_scale: K 0.0260 V 0.00073 | k6v4_scale: K 0.0260 V 0.00910
+layer 16 lm5_scale: K 0.0818 V 0.00237 | lm6_scale: K 0.0422 V 0.00072 | k6v4_scale: K 0.0422 V 0.00903
+layer 17 lm5_scale: K 0.0672 V 0.00239 | lm6_scale: K 0.0360 V 0.00073 | k6v4_scale: K 0.0360 V 0.00912
+layer 18 lm5_scale: K 0.0565 V 0.00239 | lm6_scale: K 0.0305 V 0.00072 | k6v4_scale: K 0.0305 V 0.00906
+layer 19 lm5_scale: K 0.0776 V 0.00239 | lm6_scale: K 0.0418 V 0.00073 | k6v4_scale: K 0.0418 V 0.00908
+layer 20 lm5_scale: K 0.0484 V 0.00239 | lm6_scale: K 0.0260 V 0.00072 | k6v4_scale: K 0.0260 V 0.00905
+layer 21 lm5_scale: K 0.0801 V 0.00242 | lm6_scale: K 0.0436 V 0.00073 | k6v4_scale: K 0.0436 V 0.00915
+layer 22 lm5_scale: K 0.0274 V 0.00237 | lm6_scale: K 0.0148 V 0.00071 | k6v4_scale: K 0.0148 V 0.00898
+layer 23 lm5_scale: K 0.0431 V 0.00241 | lm6_scale: K 0.0234 V 0.00073 | k6v4_scale: K 0.0234 V 0.00911
+layer 24 lm5_scale: K 0.0224 V 0.00240 | lm6_scale: K 0.0122 V 0.00073 | k6v4_scale: K 0.0122 V 0.00911
+layer 25 lm5_scale: K 0.0693 V 0.00241 | lm6_scale: K 0.0373 V 0.00074 | k6v4_scale: K 0.0373 V 0.00914
+layer 26 lm5_scale: K 0.0257 V 0.00237 | lm6_scale: K 0.0142 V 0.00072 | k6v4_scale: K 0.0142 V 0.00903
+layer 27 lm5_scale: K 0.0426 V 0.00239 | lm6_scale: K 0.0229 V 0.00072 | k6v4_scale: K 0.0229 V 0.00907
+layer 28 lm5_scale: K 0.0293 V 0.00240 | lm6_scale: K 0.0163 V 0.00073 | k6v4_scale: K 0.0163 V 0.00912
+layer 29 lm5_scale: K 0.0579 V 0.00240 | lm6_scale: K 0.0310 V 0.00073 | k6v4_scale: K 0.0310 V 0.00913
+layer 30 lm5_scale: K 0.0346 V 0.00231 | lm6_scale: K 0.0185 V 0.00070 | k6v4_scale: K 0.0185 V 0.00880
+layer 31 lm5_scale: K 0.0468 V 0.00238 | lm6_scale: K 0.0251 V 0.00072 | k6v4_scale: K 0.0251 V 0.00907
+layer 32 lm5_scale: K 0.0241 V 0.00232 | lm6_scale: K 0.0131 V 0.00070 | k6v4_scale: K 0.0131 V 0.00881
+layer 33 lm5_scale: K 0.0426 V 0.00236 | lm6_scale: K 0.0229 V 0.00071 | k6v4_scale: K 0.0229 V 0.00894
+layer 34 lm5_scale: K 0.0268 V 0.00238 | lm6_scale: K 0.0146 V 0.00073 | k6v4_scale: K 0.0146 V 0.00902
+layer 35 lm5_scale: K 0.0678 V 0.00232 | lm6_scale: K 0.0355 V 0.00070 | k6v4_scale: K 0.0355 V 0.00884
+refit lm5 vs box codebooks_lm5_rht.pt: max |diff| 6.35e-05
+| config | bits/value (incl. fp32 scale) | key IP rel err | value rel MSE | score | worst key layers | worst value layers |
+|---|---|---|---|---|---|---|
+| lm5_scale | 5.50 | 0.0434 | 0.00239 | 0.0461 | [(16, 0.0818), (21, 0.0801), (19, 0.0776)] | [(0, 0.00264), (21, 0.00242), (25, 0.00241)] |
+| lm6_scale | 6.50 | 0.0232 | 0.00073 | 0.0251 | [(21, 0.0436), (16, 0.0422), (19, 0.0418)] | [(0, 0.0011), (25, 0.00074), (23, 0.00073)] |
+| k6v4_scale | 5.50 | 0.0232 | 0.00905 | 0.0592 | [(21, 0.0436), (16, 0.0422), (19, 0.0418)] | [(21, 0.00915), (25, 0.00914), (2, 0.00914)] |
+

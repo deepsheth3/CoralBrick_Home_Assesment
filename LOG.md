@@ -1036,3 +1036,73 @@ Risks: (1) scratch OOM if the 1 GiB cap does not fit beside the KV cache (watch 
   on the one-time compile in the first probe TTFT; load-table note that sessions advanced less (888 vs 1,511 requests);
   setup date line; ship-readiness line.
 
+
+### 2026-12-22 05:20 UTC (box stopped; Mac only): Decode-read speed-up plan: what the three sources say for us
+Goal (user): LM5 decode read >= 2x faster (1.09 ms -> <= 0.55 ms per layer-call at 64K, step-3 bench) with Triton-only changes.
+- AMD ROCm blog "Productionizing TurboQuant on AMD GPUs" (kernel ablation table, cumulative decode-kernel speed-up on MI355X):
+  GQA grouping + unified prefill/decode 2.5-3.3x; + SoA KV layout + pair LUT + BF16 tl.dot 2.7-3.6x; native MFMA ~same;
+  4-wave QK + LDS V staging 2.9-4.1x; BF16 Q input + matrix-core PV 4.5-8.5x; wider MFMA / in-register softmax 7.6-12.7x.
+  Applies to us: GQA grouping is already in vLLM's kernel (8 q heads of a kv head in one tile). Pair LUT (FLUTE: 10-bit index
+  -> two levels, one gather per 2 values) and BF16 dots (Triton casts q to fp32; our fp32 operands run as tf32) apply
+  directly. Coalesced wide loads apply (ours are byte gathers). SoA layout and HIP/LDS-level control: not Triton-only here,
+  not done. Their note that V tolerates 4 bits better than K supports test C (K 6-bit + V 4-bit). Also: boundary layers
+  (first/last) are the most quantization-sensitive on gpt-oss.
+- vLLM PR #69170 (merged; in our 0.35.0 as kv_tile_alignment / K_ALIGN / V_ALIGN): per-token-head caches were read one byte
+  per load instruction; the PR derives the widest provable alignment from strides and lets the compiler emit 4-8 byte loads,
+  bit-identical output. Applies to us: the stock int4 path gets it, our LM5 path does NOT: _lm5_load_levels gathers single
+  bytes at computed offsets (2 per value + 1 codebook gather), so alignment hints cannot help. Fix: load each token's 40 code
+  bytes as 10 aligned 32-bit words (both K and V entries start 4-byte aligned in the 88-byte layout) and decode in registers.
+- InnerQ (arXiv 2602.23200): group-wise scales along the inner dimension of the attention matmuls, so the dequant scale
+  factors out of the dot. For K (inner dim = head dim) our per-vector RMS is exactly that: one scale per token over the inner
+  dimension, applied to the score after the dot. The measured kernel already does this (score x rms; V: P x rms before P@V),
+  so item A1 is already in place; only the zero-point terms (zeros for LM5) are dead work to drop. For V the inner dim is
+  tokens; per-token V scales are folded into P (elementwise on [rows, tile]), equivalent cost; InnerQ-style V groups would need a
+  layout change (not done). Their high-precision windows (recent + sink tokens) are a possible accuracy lever, not pursued.
+- Offline tools on the Mac: no container runtime and no PyTorch at start. Installed colima + docker CLI (Homebrew) and a CPU
+  PyTorch venv; Triton 3.8.0 (the box's version) CPU interpreter runs in a Linux arm64 container (05:17 UTC, 3 min into
+  the 20-min budget), tl.gather included. vLLM v0.35.0 helper sources fetched from the GitHub tag; tag files match the
+  installed ones byte for byte (sha256 of int4_per_token_head.py and triton_unified_attention.py).
+- Prediction for C (K 6-bit + V 4-bit + scale = 48 + 32 + 8 = 88 B, same entry as lm5): key inner-product error ~0.5x of
+  lm5_scale (one more bit roughly halves the error), value rel MSE ~3.5-4x lm5_scale's; worst layers stay the same
+  (layer 21 and neighbours). Whether that trade helps recall cannot be told offline.
+
+### 2026-12-22 05:20-05:45 UTC (Mac only): v2 LM5 read path (A), offline checks (B, C), GPU script (D)
+A. New copy scripts/lm5/v2/lm5_decode_v2.py (measured int4_per_token_head.py untouched; v2 imports vLLM's own helpers and
+   reduce_segments). Same 88-B cache format. Variants: LOAD 0 (5 byte loads per 8-code group) / 1 (10 aligned 32-bit words per
+   token + tl.gather funnel shift); TABLE 0 (bf16 32-entry table, one gather per value) / 1 (pair table: 10-bit index -> two bf16
+   levels in one 32-bit word, one gather per 2 values); DOT_BF16 0 (fp32 operands = tf32, as stock) / 1 (bf16 operands).
+   A1 (scale out of the inner loop) was already true of the measured kernel; v2 also drops the zero-point terms. Knobs:
+   num_segments, tile_size (defaults = measured: decode 16, prefill 32), num_warps, block_m (prefill default 128 = measured).
+   Full [tile, 64] K/V tiles (no even/odd split streams).
+B. CPU correctness, Triton 3.8.0 interpreter in a Linux arm64 container (scripts/lm5/v2/test_v2_cpu.py,
+   results/lm5_v2/test_v2_cpu.log): real K/V/Q (capture.pt) of layers 0 (window 128) and 1, sinks, 3 sequences in shuffled
+   blocks, packed in PyTorch (own bit packing), v2 kernel vs a PyTorch reference of the same math:
+   - DOT_BF16=0, all 4 LOAD x TABLE combinations: max abs err / max |ref| 1.9e-7 to 4.4e-7 (3D decode, 4 segments) and
+     3.4e-7 to 4.2e-7 (2D prefill). VERIFIED on CPU: 5-bit unpack (both load schemes), single and pair tables, scale placement,
+     masks, window, sinks, segments + reduce.
+   - DOT_BF16=1: NOT verified on CPU. The interpreter's bf16 tl.dot is itself wrong (bf16dot.py: a 16x16 bf16 dot off by
+     ~1.5e9, results/lm5_v2/bf16dot_interpreter.log), so the 1e7-size errors say nothing about the kernel. Checked on GPU in D.
+   - NOT verifiable on CPU: speed, GPU codegen (wide loads, tl.gather lowering), tf32 rounding.
+   Timeline: container runtime installed and the interpreter running in ~3 min (05:14-05:17); first full test 05:23.
+C. Codec split, CPU (scripts/lm5/v2/fit_split_cpu.py; results/lm5_v2/split_k6v4.md/.json; codebooks_k6v4_rht.pt):
+   | config | bits/value (incl. fp32 scale) | key IP rel err | value rel MSE | score | worst key layers | worst value layers |
+   |---|---|---|---|---|---|---|
+   | lm5_scale | 5.50 | 0.0434 | 0.00239 | 0.0461 | 16 (0.082), 21 (0.080), 19 (0.078) | 0, 21, 25 |
+   | lm6_scale | 6.50 | 0.0232 | 0.00073 | 0.0251 | 21 (0.044), 16 (0.042), 19 (0.042) | 0, 25, 23 |
+   | K6 + V4 + scale | 5.50 | 0.0232 | 0.00905 | 0.0592 | 21 (0.044), 16 (0.042), 19 (0.042) | 21, 25, 2 |
+   Prediction confirmed: key error 0.53x lm5_scale's (predicted ~0.5x), value MSE 3.8x (predicted 3.5-4x); worst key layers
+   16 / 21 / 19 in all three. The refit lm5 codebooks reproduce the box file to 6.4e-5 (same rotation, same data).
+   Offline score is worse (0.059 vs 0.046) because it weighs sqrt(value MSE); whether recall prefers sharper keys is a GPU
+   question (accuracy runs), not answered here.
+D. GPU script (NOT run; box stopped): scripts/lm5/v2/run_v2_gpu.sh -> results/lm5_v2/gpu_v2.log. No model load.
+   (0) test_lm5.py on the installed build (codes exact, stock int4 bitwise); (1) gpu_v2.py accuracy of all 8 v2 variants on
+   layers 0/1/21/35, decode and prefill: vs the measured kernel, vs the exact fp32 reference (diag column A), vs a PyTorch
+   reference of v2's own math (this is the GPU check of DOT_BF16=1); (2) decode micro-benchmark at 64K, measured vs all 8
+   variants (same-session baseline), knob sweep for the fastest (segments 16/32/64 x tile 16/32/64 x warps 1/2/4/8),
+   prefill 8192 q for the fastest at tile 32/64. A variant that fails to compile is recorded, not fatal.
+   Only syntax-checked offline (it imports vLLM backend classes the CPU shim does not have).
+   Estimated GPU time: ~10-12 min (M1 test ~1.5 min; ~32 accuracy compiles + runs ~3-4 min; 9 bench + 36 sweep configs at
+   ~3-5 s compile each ~3-5 min; prefill ~0.5 min), plus box start and copying scripts/lm5/v2 to the box.
+   Predictions (before any GPU run): fastest = LOAD 1 + TABLE 1 + DOT_BF16 1; decode 0.45-0.6 ms vs measured ~1.09 ms
+   (target <= 0.55 ms: about even odds); DOT_BF16=1 vs own-math reference <= 1% max; vs the exact reference about the same
+   gap as the measured kernel (4-17% max, dominated by the bf16 rotated q); vs the measured kernel 1-3% max.

@@ -1,0 +1,2 @@
+bf16 tensors in max rel err 1466584960.0
+fp32 in, cast in kernel max rel err 1466563840.0
