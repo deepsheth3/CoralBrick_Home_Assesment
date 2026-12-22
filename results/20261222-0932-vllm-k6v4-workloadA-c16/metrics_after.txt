@@ -1,0 +1,663 @@
+# HELP python_gc_objects_collected_total Objects collected during gc
+# TYPE python_gc_objects_collected_total counter
+python_gc_objects_collected_total{generation="0"} 176740.0
+python_gc_objects_collected_total{generation="1"} 19805.0
+python_gc_objects_collected_total{generation="2"} 1666.0
+# HELP python_gc_objects_uncollectable_total Uncollectable objects found during GC
+# TYPE python_gc_objects_uncollectable_total counter
+python_gc_objects_uncollectable_total{generation="0"} 0.0
+python_gc_objects_uncollectable_total{generation="1"} 0.0
+python_gc_objects_uncollectable_total{generation="2"} 0.0
+# HELP python_gc_collections_total Number of times this generation was collected
+# TYPE python_gc_collections_total counter
+python_gc_collections_total{generation="0"} 10377.0
+python_gc_collections_total{generation="1"} 942.0
+python_gc_collections_total{generation="2"} 77.0
+# HELP python_info Python platform information
+# TYPE python_info gauge
+python_info{implementation="CPython",major="3",minor="12",patchlevel="3",version="3.12.3"} 1.0
+# HELP process_virtual_memory_bytes Virtual memory size in bytes.
+# TYPE process_virtual_memory_bytes gauge
+process_virtual_memory_bytes 1.1397492736e+10
+# HELP process_resident_memory_bytes Resident memory size in bytes.
+# TYPE process_resident_memory_bytes gauge
+process_resident_memory_bytes 2.064625664e+09
+# HELP process_start_time_seconds Start time of the process since unix epoch in seconds.
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1.79793194158e+09
+# HELP process_cpu_seconds_total Total user and system CPU time spent in seconds.
+# TYPE process_cpu_seconds_total counter
+process_cpu_seconds_total 172.69
+# HELP process_open_fds Number of open file descriptors.
+# TYPE process_open_fds gauge
+process_open_fds 50.0
+# HELP process_max_fds Maximum number of open file descriptors.
+# TYPE process_max_fds gauge
+process_max_fds 65535.0
+# HELP vllm:estimated_flops_per_gpu_total Estimated number of floating point operations per GPU (for Model Flops Utilization calculations).
+# TYPE vllm:estimated_flops_per_gpu_total counter
+vllm:estimated_flops_per_gpu_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:estimated_flops_per_gpu_created Estimated number of floating point operations per GPU (for Model Flops Utilization calculations).
+# TYPE vllm:estimated_flops_per_gpu_created gauge
+vllm:estimated_flops_per_gpu_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073064127e+09
+# HELP vllm:estimated_read_bytes_per_gpu_total Estimated number of bytes read from memory per GPU (for Model Flops Utilization calculations).
+# TYPE vllm:estimated_read_bytes_per_gpu_total counter
+vllm:estimated_read_bytes_per_gpu_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:estimated_read_bytes_per_gpu_created Estimated number of bytes read from memory per GPU (for Model Flops Utilization calculations).
+# TYPE vllm:estimated_read_bytes_per_gpu_created gauge
+vllm:estimated_read_bytes_per_gpu_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.797932007306443e+09
+# HELP vllm:estimated_write_bytes_per_gpu_total Estimated number of bytes written to memory per GPU (for Model Flops Utilization calculations).
+# TYPE vllm:estimated_write_bytes_per_gpu_total counter
+vllm:estimated_write_bytes_per_gpu_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:estimated_write_bytes_per_gpu_created Estimated number of bytes written to memory per GPU (for Model Flops Utilization calculations).
+# TYPE vllm:estimated_write_bytes_per_gpu_created gauge
+vllm:estimated_write_bytes_per_gpu_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073064632e+09
+# HELP vllm:num_requests_running Number of requests in model execution batches.
+# TYPE vllm:num_requests_running gauge
+vllm:num_requests_running{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:num_requests_waiting Number of requests waiting to be processed.
+# TYPE vllm:num_requests_waiting gauge
+vllm:num_requests_waiting{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:num_requests_waiting_by_reason Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting.
+# TYPE vllm:num_requests_waiting_by_reason gauge
+vllm:num_requests_waiting_by_reason{engine="0",model_name="/workspace/models/gpt-oss-120b",reason="capacity"} 0.0
+vllm:num_requests_waiting_by_reason{engine="0",model_name="/workspace/models/gpt-oss-120b",reason="deferred"} 0.0
+# HELP vllm:engine_sleep_state Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.
+# TYPE vllm:engine_sleep_state gauge
+vllm:engine_sleep_state{engine="0",model_name="/workspace/models/gpt-oss-120b",sleep_state="awake"} 1.0
+vllm:engine_sleep_state{engine="0",model_name="/workspace/models/gpt-oss-120b",sleep_state="weights_offloaded"} 0.0
+vllm:engine_sleep_state{engine="0",model_name="/workspace/models/gpt-oss-120b",sleep_state="discard_all"} 0.0
+# HELP vllm:kv_cache_usage_perc KV-cache usage. 1 means 100 percent usage.
+# TYPE vllm:kv_cache_usage_perc gauge
+vllm:kv_cache_usage_perc{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:prefix_cache_queries_total Prefix cache queries, in terms of number of queried tokens.
+# TYPE vllm:prefix_cache_queries_total counter
+vllm:prefix_cache_queries_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 4.4192142e+07
+# HELP vllm:prefix_cache_queries_created Prefix cache queries, in terms of number of queried tokens.
+# TYPE vllm:prefix_cache_queries_created gauge
+vllm:prefix_cache_queries_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.797932007306654e+09
+# HELP vllm:prefix_cache_hits_total Prefix cache hits, in terms of number of cached tokens.
+# TYPE vllm:prefix_cache_hits_total counter
+vllm:prefix_cache_hits_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 4.3022528e+07
+# HELP vllm:prefix_cache_hits_created Prefix cache hits, in terms of number of cached tokens.
+# TYPE vllm:prefix_cache_hits_created gauge
+vllm:prefix_cache_hits_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.797932007306668e+09
+# HELP vllm:external_prefix_cache_queries_total External prefix cache queries from KV connector cross-instance cache sharing, in terms of number of queried tokens.
+# TYPE vllm:external_prefix_cache_queries_total counter
+vllm:external_prefix_cache_queries_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:external_prefix_cache_queries_created External prefix cache queries from KV connector cross-instance cache sharing, in terms of number of queried tokens.
+# TYPE vllm:external_prefix_cache_queries_created gauge
+vllm:external_prefix_cache_queries_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.797932007306681e+09
+# HELP vllm:external_prefix_cache_hits_total External prefix cache hits from KV connector cross-instance cache sharing, in terms of number of cached tokens.
+# TYPE vllm:external_prefix_cache_hits_total counter
+vllm:external_prefix_cache_hits_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:external_prefix_cache_hits_created External prefix cache hits from KV connector cross-instance cache sharing, in terms of number of cached tokens.
+# TYPE vllm:external_prefix_cache_hits_created gauge
+vllm:external_prefix_cache_hits_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073066957e+09
+# HELP vllm:mm_cache_queries_total Multi-modal cache queries, in terms of number of queried items.
+# TYPE vllm:mm_cache_queries_total counter
+vllm:mm_cache_queries_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:mm_cache_queries_created Multi-modal cache queries, in terms of number of queried items.
+# TYPE vllm:mm_cache_queries_created gauge
+vllm:mm_cache_queries_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073067079e+09
+# HELP vllm:mm_cache_hits_total Multi-modal cache hits, in terms of number of cached items.
+# TYPE vllm:mm_cache_hits_total counter
+vllm:mm_cache_hits_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:mm_cache_hits_created Multi-modal cache hits, in terms of number of cached items.
+# TYPE vllm:mm_cache_hits_created gauge
+vllm:mm_cache_hits_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073067193e+09
+# HELP vllm:num_preemptions_total Cumulative number of preemption from the engine.
+# TYPE vllm:num_preemptions_total counter
+vllm:num_preemptions_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:num_preemptions_created Cumulative number of preemption from the engine.
+# TYPE vllm:num_preemptions_created gauge
+vllm:num_preemptions_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073067343e+09
+# HELP vllm:prompt_tokens_total Number of prefill tokens processed.
+# TYPE vllm:prompt_tokens_total counter
+vllm:prompt_tokens_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 4.4192142e+07
+# HELP vllm:prompt_tokens_created Number of prefill tokens processed.
+# TYPE vllm:prompt_tokens_created gauge
+vllm:prompt_tokens_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073067467e+09
+# HELP vllm:prompt_tokens_by_source_total Number of prompt tokens by source.
+# TYPE vllm:prompt_tokens_by_source_total counter
+vllm:prompt_tokens_by_source_total{engine="0",model_name="/workspace/models/gpt-oss-120b",source="local_compute"} 1.169614e+06
+vllm:prompt_tokens_by_source_total{engine="0",model_name="/workspace/models/gpt-oss-120b",source="local_cache_hit"} 4.3022528e+07
+vllm:prompt_tokens_by_source_total{engine="0",model_name="/workspace/models/gpt-oss-120b",source="external_kv_transfer"} 0.0
+# HELP vllm:prompt_tokens_by_source_created Number of prompt tokens by source.
+# TYPE vllm:prompt_tokens_by_source_created gauge
+vllm:prompt_tokens_by_source_created{engine="0",model_name="/workspace/models/gpt-oss-120b",source="local_compute"} 1.797932007306764e+09
+vllm:prompt_tokens_by_source_created{engine="0",model_name="/workspace/models/gpt-oss-120b",source="local_cache_hit"} 1.7979320073067718e+09
+vllm:prompt_tokens_by_source_created{engine="0",model_name="/workspace/models/gpt-oss-120b",source="external_kv_transfer"} 1.7979320073067777e+09
+# HELP vllm:prompt_tokens_cached_total Number of cached prompt tokens (local + external).
+# TYPE vllm:prompt_tokens_cached_total counter
+vllm:prompt_tokens_cached_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 4.3022528e+07
+# HELP vllm:prompt_tokens_cached_created Number of cached prompt tokens (local + external).
+# TYPE vllm:prompt_tokens_cached_created gauge
+vllm:prompt_tokens_cached_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073067899e+09
+# HELP vllm:prompt_tokens_cached_by_source_total Prefix-cache hit tokens by the cache tier that supplied them: device (local HBM), host (offloaded to DRAM), disk, p2p (transferred from another vLLM instance) or external_unspecified. Counted at admission; sums to vllm:prefix_cache_hits + vllm:external_prefix_cache_hits.
+# TYPE vllm:prompt_tokens_cached_by_source_total counter
+vllm:prompt_tokens_cached_by_source_total{engine="0",model_name="/workspace/models/gpt-oss-120b",source="device"} 4.3022528e+07
+vllm:prompt_tokens_cached_by_source_total{engine="0",model_name="/workspace/models/gpt-oss-120b",source="host"} 0.0
+vllm:prompt_tokens_cached_by_source_total{engine="0",model_name="/workspace/models/gpt-oss-120b",source="p2p"} 0.0
+vllm:prompt_tokens_cached_by_source_total{engine="0",model_name="/workspace/models/gpt-oss-120b",source="disk"} 0.0
+vllm:prompt_tokens_cached_by_source_total{engine="0",model_name="/workspace/models/gpt-oss-120b",source="external_unspecified"} 0.0
+# HELP vllm:prompt_tokens_cached_by_source_created Prefix-cache hit tokens by the cache tier that supplied them: device (local HBM), host (offloaded to DRAM), disk, p2p (transferred from another vLLM instance) or external_unspecified. Counted at admission; sums to vllm:prefix_cache_hits + vllm:external_prefix_cache_hits.
+# TYPE vllm:prompt_tokens_cached_by_source_created gauge
+vllm:prompt_tokens_cached_by_source_created{engine="0",model_name="/workspace/models/gpt-oss-120b",source="device"} 1.7979320073068116e+09
+vllm:prompt_tokens_cached_by_source_created{engine="0",model_name="/workspace/models/gpt-oss-120b",source="host"} 1.79793200730682e+09
+vllm:prompt_tokens_cached_by_source_created{engine="0",model_name="/workspace/models/gpt-oss-120b",source="p2p"} 1.797932007306827e+09
+vllm:prompt_tokens_cached_by_source_created{engine="0",model_name="/workspace/models/gpt-oss-120b",source="disk"} 1.7979320073068337e+09
+vllm:prompt_tokens_cached_by_source_created{engine="0",model_name="/workspace/models/gpt-oss-120b",source="external_unspecified"} 1.7979320073068397e+09
+# HELP vllm:generation_tokens_total Number of generation tokens processed.
+# TYPE vllm:generation_tokens_total counter
+vllm:generation_tokens_total{engine="0",model_name="/workspace/models/gpt-oss-120b"} 633445.0
+# HELP vllm:generation_tokens_created Number of generation tokens processed.
+# TYPE vllm:generation_tokens_created gauge
+vllm:generation_tokens_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073068535e+09
+# HELP vllm:request_success_total Count of successfully processed requests.
+# TYPE vllm:request_success_total counter
+vllm:request_success_total{engine="0",finished_reason="stop",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_success_total{engine="0",finished_reason="length",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_success_total{engine="0",finished_reason="abort",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_success_total{engine="0",finished_reason="error",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_success_total{engine="0",finished_reason="repetition",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:request_success_created Count of successfully processed requests.
+# TYPE vllm:request_success_created gauge
+vllm:request_success_created{engine="0",finished_reason="stop",model_name="/workspace/models/gpt-oss-120b"} 1.797932007306871e+09
+vllm:request_success_created{engine="0",finished_reason="length",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073068788e+09
+vllm:request_success_created{engine="0",finished_reason="abort",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073068855e+09
+vllm:request_success_created{engine="0",finished_reason="error",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073068912e+09
+vllm:request_success_created{engine="0",finished_reason="repetition",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073068976e+09
+# HELP vllm:admission_rejections_total Number of admission attempts rejected by a queue limit, by reason.
+# TYPE vllm:admission_rejections_total counter
+vllm:admission_rejections_total{model_name="/workspace/models/gpt-oss-120b",reason="max_num_queued_reqs"} 0.0
+vllm:admission_rejections_total{model_name="/workspace/models/gpt-oss-120b",reason="max_num_queued_tokens"} 0.0
+# HELP vllm:admission_rejections_created Number of admission attempts rejected by a queue limit, by reason.
+# TYPE vllm:admission_rejections_created gauge
+vllm:admission_rejections_created{model_name="/workspace/models/gpt-oss-120b",reason="max_num_queued_reqs"} 1.7979320073069255e+09
+vllm:admission_rejections_created{model_name="/workspace/models/gpt-oss-120b",reason="max_num_queued_tokens"} 1.7979320073069322e+09
+# HELP vllm:request_prompt_tokens Number of prefill tokens processed.
+# TYPE vllm:request_prompt_tokens histogram
+vllm:request_prompt_tokens_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prompt_tokens_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prompt_tokens_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prompt_tokens_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prompt_tokens_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prompt_tokens_bucket{engine="0",le="50.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prompt_tokens_bucket{engine="0",le="100.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prompt_tokens_bucket{engine="0",le="200.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prompt_tokens_bucket{engine="0",le="500.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prompt_tokens_bucket{engine="0",le="1000.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prompt_tokens_bucket{engine="0",le="2000.0",model_name="/workspace/models/gpt-oss-120b"} 48.0
+vllm:request_prompt_tokens_bucket{engine="0",le="5000.0",model_name="/workspace/models/gpt-oss-120b"} 155.0
+vllm:request_prompt_tokens_bucket{engine="0",le="10000.0",model_name="/workspace/models/gpt-oss-120b"} 347.0
+vllm:request_prompt_tokens_bucket{engine="0",le="20000.0",model_name="/workspace/models/gpt-oss-120b"} 734.0
+vllm:request_prompt_tokens_bucket{engine="0",le="50000.0",model_name="/workspace/models/gpt-oss-120b"} 1368.0
+vllm:request_prompt_tokens_bucket{engine="0",le="100000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prompt_tokens_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prompt_tokens_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prompt_tokens_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 4.4192142e+07
+# HELP vllm:request_prompt_tokens_created Number of prefill tokens processed.
+# TYPE vllm:request_prompt_tokens_created gauge
+vllm:request_prompt_tokens_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073069766e+09
+# HELP vllm:request_generation_tokens Number of generation tokens processed.
+# TYPE vllm:request_generation_tokens histogram
+vllm:request_generation_tokens_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_generation_tokens_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_generation_tokens_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_generation_tokens_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_generation_tokens_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_generation_tokens_bucket{engine="0",le="50.0",model_name="/workspace/models/gpt-oss-120b"} 6.0
+vllm:request_generation_tokens_bucket{engine="0",le="100.0",model_name="/workspace/models/gpt-oss-120b"} 576.0
+vllm:request_generation_tokens_bucket{engine="0",le="200.0",model_name="/workspace/models/gpt-oss-120b"} 1010.0
+vllm:request_generation_tokens_bucket{engine="0",le="500.0",model_name="/workspace/models/gpt-oss-120b"} 1288.0
+vllm:request_generation_tokens_bucket{engine="0",le="1000.0",model_name="/workspace/models/gpt-oss-120b"} 1457.0
+vllm:request_generation_tokens_bucket{engine="0",le="2000.0",model_name="/workspace/models/gpt-oss-120b"} 1555.0
+vllm:request_generation_tokens_bucket{engine="0",le="5000.0",model_name="/workspace/models/gpt-oss-120b"} 1602.0
+vllm:request_generation_tokens_bucket{engine="0",le="10000.0",model_name="/workspace/models/gpt-oss-120b"} 1607.0
+vllm:request_generation_tokens_bucket{engine="0",le="20000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_generation_tokens_bucket{engine="0",le="50000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_generation_tokens_bucket{engine="0",le="100000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_generation_tokens_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_generation_tokens_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_generation_tokens_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 633445.0
+# HELP vllm:request_generation_tokens_created Number of generation tokens processed.
+# TYPE vllm:request_generation_tokens_created gauge
+vllm:request_generation_tokens_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.797932007307033e+09
+# HELP vllm:iteration_tokens_total Histogram of number of tokens per engine_step.
+# TYPE vllm:iteration_tokens_total histogram
+vllm:iteration_tokens_total_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 537.0
+vllm:iteration_tokens_total_bucket{engine="0",le="8.0",model_name="/workspace/models/gpt-oss-120b"} 2861.0
+vllm:iteration_tokens_total_bucket{engine="0",le="16.0",model_name="/workspace/models/gpt-oss-120b"} 40832.0
+vllm:iteration_tokens_total_bucket{engine="0",le="32.0",model_name="/workspace/models/gpt-oss-120b"} 40832.0
+vllm:iteration_tokens_total_bucket{engine="0",le="64.0",model_name="/workspace/models/gpt-oss-120b"} 40833.0
+vllm:iteration_tokens_total_bucket{engine="0",le="128.0",model_name="/workspace/models/gpt-oss-120b"} 40929.0
+vllm:iteration_tokens_total_bucket{engine="0",le="256.0",model_name="/workspace/models/gpt-oss-120b"} 41286.0
+vllm:iteration_tokens_total_bucket{engine="0",le="512.0",model_name="/workspace/models/gpt-oss-120b"} 41708.0
+vllm:iteration_tokens_total_bucket{engine="0",le="1024.0",model_name="/workspace/models/gpt-oss-120b"} 42062.0
+vllm:iteration_tokens_total_bucket{engine="0",le="2048.0",model_name="/workspace/models/gpt-oss-120b"} 42290.0
+vllm:iteration_tokens_total_bucket{engine="0",le="4096.0",model_name="/workspace/models/gpt-oss-120b"} 42345.0
+vllm:iteration_tokens_total_bucket{engine="0",le="8192.0",model_name="/workspace/models/gpt-oss-120b"} 42368.0
+vllm:iteration_tokens_total_bucket{engine="0",le="16384.0",model_name="/workspace/models/gpt-oss-120b"} 42374.0
+vllm:iteration_tokens_total_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 42376.0
+vllm:iteration_tokens_total_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 42376.0
+vllm:iteration_tokens_total_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.803059e+06
+# HELP vllm:iteration_tokens_total_created Histogram of number of tokens per engine_step.
+# TYPE vllm:iteration_tokens_total_created gauge
+vllm:iteration_tokens_total_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073070757e+09
+# HELP vllm:request_max_num_generation_tokens Histogram of maximum number of requested generation tokens.
+# TYPE vllm:request_max_num_generation_tokens histogram
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="50.0",model_name="/workspace/models/gpt-oss-120b"} 6.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="100.0",model_name="/workspace/models/gpt-oss-120b"} 576.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="200.0",model_name="/workspace/models/gpt-oss-120b"} 1010.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="500.0",model_name="/workspace/models/gpt-oss-120b"} 1288.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="1000.0",model_name="/workspace/models/gpt-oss-120b"} 1457.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="2000.0",model_name="/workspace/models/gpt-oss-120b"} 1555.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="5000.0",model_name="/workspace/models/gpt-oss-120b"} 1602.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="10000.0",model_name="/workspace/models/gpt-oss-120b"} 1607.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="20000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="50000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="100000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_max_num_generation_tokens_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_max_num_generation_tokens_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_max_num_generation_tokens_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 633445.0
+# HELP vllm:request_max_num_generation_tokens_created Histogram of maximum number of requested generation tokens.
+# TYPE vllm:request_max_num_generation_tokens_created gauge
+vllm:request_max_num_generation_tokens_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073071125e+09
+# HELP vllm:request_params_n Histogram of the n request parameter.
+# TYPE vllm:request_params_n histogram
+vllm:request_params_n_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_n_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_n_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_n_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_n_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_n_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_n_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_n_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+# HELP vllm:request_params_n_created Histogram of the n request parameter.
+# TYPE vllm:request_params_n_created gauge
+vllm:request_params_n_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073071492e+09
+# HELP vllm:request_params_max_tokens Histogram of the max_tokens request parameter.
+# TYPE vllm:request_params_max_tokens histogram
+vllm:request_params_max_tokens_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_params_max_tokens_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_params_max_tokens_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_params_max_tokens_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_params_max_tokens_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_params_max_tokens_bucket{engine="0",le="50.0",model_name="/workspace/models/gpt-oss-120b"} 6.0
+vllm:request_params_max_tokens_bucket{engine="0",le="100.0",model_name="/workspace/models/gpt-oss-120b"} 576.0
+vllm:request_params_max_tokens_bucket{engine="0",le="200.0",model_name="/workspace/models/gpt-oss-120b"} 1010.0
+vllm:request_params_max_tokens_bucket{engine="0",le="500.0",model_name="/workspace/models/gpt-oss-120b"} 1288.0
+vllm:request_params_max_tokens_bucket{engine="0",le="1000.0",model_name="/workspace/models/gpt-oss-120b"} 1457.0
+vllm:request_params_max_tokens_bucket{engine="0",le="2000.0",model_name="/workspace/models/gpt-oss-120b"} 1555.0
+vllm:request_params_max_tokens_bucket{engine="0",le="5000.0",model_name="/workspace/models/gpt-oss-120b"} 1602.0
+vllm:request_params_max_tokens_bucket{engine="0",le="10000.0",model_name="/workspace/models/gpt-oss-120b"} 1607.0
+vllm:request_params_max_tokens_bucket{engine="0",le="20000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_max_tokens_bucket{engine="0",le="50000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_max_tokens_bucket{engine="0",le="100000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_max_tokens_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_max_tokens_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_params_max_tokens_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 633445.0
+# HELP vllm:request_params_max_tokens_created Histogram of the max_tokens request parameter.
+# TYPE vllm:request_params_max_tokens_created gauge
+vllm:request_params_max_tokens_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073071775e+09
+# HELP vllm:time_to_first_token_seconds Histogram of time to first token in seconds.
+# TYPE vllm:time_to_first_token_seconds histogram
+vllm:time_to_first_token_seconds_bucket{engine="0",le="0.001",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="0.005",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="0.01",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="0.02",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="0.04",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="0.06",model_name="/workspace/models/gpt-oss-120b"} 1.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="0.08",model_name="/workspace/models/gpt-oss-120b"} 13.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="0.1",model_name="/workspace/models/gpt-oss-120b"} 70.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="0.25",model_name="/workspace/models/gpt-oss-120b"} 1092.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="0.5",model_name="/workspace/models/gpt-oss-120b"} 1545.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="0.75",model_name="/workspace/models/gpt-oss-120b"} 1582.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 1597.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="2.5",model_name="/workspace/models/gpt-oss-120b"} 1608.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="7.5",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="40.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="80.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="160.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="640.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="2560.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:time_to_first_token_seconds_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:time_to_first_token_seconds_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:time_to_first_token_seconds_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 395.5364830493927
+# HELP vllm:time_to_first_token_seconds_created Histogram of time to first token in seconds.
+# TYPE vllm:time_to_first_token_seconds_created gauge
+vllm:time_to_first_token_seconds_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073072178e+09
+# HELP vllm:inter_token_latency_seconds Histogram of inter-token latency in seconds.
+# TYPE vllm:inter_token_latency_seconds histogram
+vllm:inter_token_latency_seconds_bucket{engine="0",le="0.01",model_name="/workspace/models/gpt-oss-120b"} 676.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="0.025",model_name="/workspace/models/gpt-oss-120b"} 245755.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="0.05",model_name="/workspace/models/gpt-oss-120b"} 602196.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="0.075",model_name="/workspace/models/gpt-oss-120b"} 606849.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="0.1",model_name="/workspace/models/gpt-oss-120b"} 610491.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="0.15",model_name="/workspace/models/gpt-oss-120b"} 621898.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="0.2",model_name="/workspace/models/gpt-oss-120b"} 628639.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="0.3",model_name="/workspace/models/gpt-oss-120b"} 631241.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="0.4",model_name="/workspace/models/gpt-oss-120b"} 631478.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="0.5",model_name="/workspace/models/gpt-oss-120b"} 631553.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="0.75",model_name="/workspace/models/gpt-oss-120b"} 631718.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 631748.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="2.5",model_name="/workspace/models/gpt-oss-120b"} 631836.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 631836.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="7.5",model_name="/workspace/models/gpt-oss-120b"} 631836.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 631836.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 631836.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="40.0",model_name="/workspace/models/gpt-oss-120b"} 631836.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="80.0",model_name="/workspace/models/gpt-oss-120b"} 631836.0
+vllm:inter_token_latency_seconds_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 631836.0
+vllm:inter_token_latency_seconds_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 631836.0
+vllm:inter_token_latency_seconds_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 18990.527903154027
+# HELP vllm:inter_token_latency_seconds_created Histogram of inter-token latency in seconds.
+# TYPE vllm:inter_token_latency_seconds_created gauge
+vllm:inter_token_latency_seconds_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.797932007307309e+09
+# HELP vllm:request_time_per_output_token_seconds Histogram of time_per_output_token_seconds per request.
+# TYPE vllm:request_time_per_output_token_seconds histogram
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="0.01",model_name="/workspace/models/gpt-oss-120b"} 1.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="0.025",model_name="/workspace/models/gpt-oss-120b"} 313.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="0.05",model_name="/workspace/models/gpt-oss-120b"} 1600.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="0.075",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="0.1",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="0.15",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="0.2",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="0.3",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="0.4",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="0.5",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="0.75",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="2.5",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="7.5",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="40.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="80.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_time_per_output_token_seconds_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 47.53127307776344
+# HELP vllm:request_time_per_output_token_seconds_created Histogram of time_per_output_token_seconds per request.
+# TYPE vllm:request_time_per_output_token_seconds_created gauge
+vllm:request_time_per_output_token_seconds_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073073523e+09
+# HELP vllm:e2e_request_latency_seconds Histogram of e2e request latency in seconds.
+# TYPE vllm:e2e_request_latency_seconds histogram
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="0.3",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="0.5",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="0.8",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 1.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="1.5",model_name="/workspace/models/gpt-oss-120b"} 25.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 131.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="2.5",model_name="/workspace/models/gpt-oss-120b"} 295.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 920.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 1165.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="15.0",model_name="/workspace/models/gpt-oss-120b"} 1286.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 1365.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="30.0",model_name="/workspace/models/gpt-oss-120b"} 1456.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="40.0",model_name="/workspace/models/gpt-oss-120b"} 1516.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="50.0",model_name="/workspace/models/gpt-oss-120b"} 1540.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="60.0",model_name="/workspace/models/gpt-oss-120b"} 1559.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="120.0",model_name="/workspace/models/gpt-oss-120b"} 1597.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="240.0",model_name="/workspace/models/gpt-oss-120b"} 1606.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="480.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="960.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="1920.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="7680.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:e2e_request_latency_seconds_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:e2e_request_latency_seconds_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:e2e_request_latency_seconds_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 19387.47271132469
+# HELP vllm:e2e_request_latency_seconds_created Histogram of e2e request latency in seconds.
+# TYPE vllm:e2e_request_latency_seconds_created gauge
+vllm:e2e_request_latency_seconds_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.797932007307392e+09
+# HELP vllm:request_queue_time_seconds Histogram of time spent in WAITING phase for request.
+# TYPE vllm:request_queue_time_seconds histogram
+vllm:request_queue_time_seconds_bucket{engine="0",le="0.3",model_name="/workspace/models/gpt-oss-120b"} 1605.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="0.5",model_name="/workspace/models/gpt-oss-120b"} 1605.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="0.8",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="1.5",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="2.5",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="15.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="30.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="40.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="50.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="60.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="120.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="240.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="480.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="960.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="1920.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="7680.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_queue_time_seconds_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 3.9910604464821517
+# HELP vllm:request_queue_time_seconds_created Histogram of time spent in WAITING phase for request.
+# TYPE vllm:request_queue_time_seconds_created gauge
+vllm:request_queue_time_seconds_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073074334e+09
+# HELP vllm:request_inference_time_seconds Histogram of time spent in RUNNING phase for request.
+# TYPE vllm:request_inference_time_seconds histogram
+vllm:request_inference_time_seconds_bucket{engine="0",le="0.3",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="0.5",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="0.8",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 1.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="1.5",model_name="/workspace/models/gpt-oss-120b"} 26.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 145.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="2.5",model_name="/workspace/models/gpt-oss-120b"} 306.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 922.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 1165.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="15.0",model_name="/workspace/models/gpt-oss-120b"} 1286.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 1365.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="30.0",model_name="/workspace/models/gpt-oss-120b"} 1456.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="40.0",model_name="/workspace/models/gpt-oss-120b"} 1516.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="50.0",model_name="/workspace/models/gpt-oss-120b"} 1540.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="60.0",model_name="/workspace/models/gpt-oss-120b"} 1559.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="120.0",model_name="/workspace/models/gpt-oss-120b"} 1597.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="240.0",model_name="/workspace/models/gpt-oss-120b"} 1606.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="480.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="960.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="1920.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="7680.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_inference_time_seconds_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_inference_time_seconds_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_inference_time_seconds_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 19344.333696698304
+# HELP vllm:request_inference_time_seconds_created Histogram of time spent in RUNNING phase for request.
+# TYPE vllm:request_inference_time_seconds_created gauge
+vllm:request_inference_time_seconds_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.797932007307474e+09
+# HELP vllm:request_prefill_time_seconds Histogram of time spent in PREFILL phase for request.
+# TYPE vllm:request_prefill_time_seconds histogram
+vllm:request_prefill_time_seconds_bucket{engine="0",le="0.3",model_name="/workspace/models/gpt-oss-120b"} 1389.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="0.5",model_name="/workspace/models/gpt-oss-120b"} 1571.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="0.8",model_name="/workspace/models/gpt-oss-120b"} 1597.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 1599.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="1.5",model_name="/workspace/models/gpt-oss-120b"} 1604.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 1607.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="2.5",model_name="/workspace/models/gpt-oss-120b"} 1608.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="15.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="30.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="40.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="50.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="60.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="120.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="240.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="480.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="960.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="1920.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="7680.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_time_seconds_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 353.80579354427755
+# HELP vllm:request_prefill_time_seconds_created Histogram of time spent in PREFILL phase for request.
+# TYPE vllm:request_prefill_time_seconds_created gauge
+vllm:request_prefill_time_seconds_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073075156e+09
+# HELP vllm:request_decode_time_seconds Histogram of time spent in DECODE phase for request.
+# TYPE vllm:request_decode_time_seconds histogram
+vllm:request_decode_time_seconds_bucket{engine="0",le="0.3",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="0.5",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="0.8",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 3.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="1.5",model_name="/workspace/models/gpt-oss-120b"} 53.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 204.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="2.5",model_name="/workspace/models/gpt-oss-120b"} 386.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 940.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 1170.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="15.0",model_name="/workspace/models/gpt-oss-120b"} 1290.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 1368.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="30.0",model_name="/workspace/models/gpt-oss-120b"} 1456.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="40.0",model_name="/workspace/models/gpt-oss-120b"} 1519.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="50.0",model_name="/workspace/models/gpt-oss-120b"} 1540.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="60.0",model_name="/workspace/models/gpt-oss-120b"} 1559.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="120.0",model_name="/workspace/models/gpt-oss-120b"} 1597.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="240.0",model_name="/workspace/models/gpt-oss-120b"} 1606.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="480.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="960.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="1920.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="7680.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_decode_time_seconds_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_decode_time_seconds_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_decode_time_seconds_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 18990.527903154027
+# HELP vllm:request_decode_time_seconds_created Histogram of time spent in DECODE phase for request.
+# TYPE vllm:request_decode_time_seconds_created gauge
+vllm:request_decode_time_seconds_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073075566e+09
+# HELP vllm:request_num_preemptions Histogram of the number of times a request was preempted.
+# TYPE vllm:request_num_preemptions histogram
+vllm:request_num_preemptions_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_num_preemptions_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_num_preemptions_bucket{engine="0",le="3.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_num_preemptions_bucket{engine="0",le="4.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_num_preemptions_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_num_preemptions_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_num_preemptions_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_num_preemptions_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_num_preemptions_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_num_preemptions_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+# HELP vllm:request_num_preemptions_created Histogram of the number of times a request was preempted.
+# TYPE vllm:request_num_preemptions_created gauge
+vllm:request_num_preemptions_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073076093e+09
+# HELP vllm:request_prefill_kv_computed_tokens Histogram of new KV tokens computed during prefill (excluding cached tokens).
+# TYPE vllm:request_prefill_kv_computed_tokens histogram
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="1.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="2.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="5.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="10.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="20.0",model_name="/workspace/models/gpt-oss-120b"} 0.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="50.0",model_name="/workspace/models/gpt-oss-120b"} 1.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="100.0",model_name="/workspace/models/gpt-oss-120b"} 66.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="200.0",model_name="/workspace/models/gpt-oss-120b"} 390.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="500.0",model_name="/workspace/models/gpt-oss-120b"} 926.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="1000.0",model_name="/workspace/models/gpt-oss-120b"} 1297.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="2000.0",model_name="/workspace/models/gpt-oss-120b"} 1524.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="5000.0",model_name="/workspace/models/gpt-oss-120b"} 1588.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="10000.0",model_name="/workspace/models/gpt-oss-120b"} 1603.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="20000.0",model_name="/workspace/models/gpt-oss-120b"} 1608.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="50000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="100000.0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_kv_computed_tokens_bucket{engine="0",le="+Inf",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_kv_computed_tokens_count{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1609.0
+vllm:request_prefill_kv_computed_tokens_sum{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.169614e+06
+# HELP vllm:request_prefill_kv_computed_tokens_created Histogram of new KV tokens computed during prefill (excluding cached tokens).
+# TYPE vllm:request_prefill_kv_computed_tokens_created gauge
+vllm:request_prefill_kv_computed_tokens_created{engine="0",model_name="/workspace/models/gpt-oss-120b"} 1.7979320073076434e+09
+# HELP vllm:cache_config_info Information of the LLMEngine CacheConfig
+# TYPE vllm:cache_config_info gauge
+vllm:cache_config_info{_block_size_resolved="True",_extensible_kv_cache_resolved="True",block_size="64",cache_dtype="int4_per_token_head",cache_hit_alignment_tokens="None",effective_attention_block_size="64",enable_extensible_kv_cache="True",enable_mamba_shared_prefix_checkpoint="False",enable_prefix_caching="True",engine="0",gpu_memory_utilization="None",hash_block_size="None",is_attention_free="False",kv_cache_dtype_skip_layers="[]",kv_cache_layout="None",kv_cache_max_concurrency="5.8305158214130905",kv_cache_memory_bytes="None",kv_cache_size_tokens="764217",kv_offloading_backend="native",kv_offloading_size="None",kv_sharing_fast_prefill="False",mamba_block_size="None",mamba_cache_dtype="auto",mamba_page_size_padded="None",mamba_ssm_cache_dtype="auto",num_cpu_blocks="None",num_gpu_blocks="13451",num_gpu_blocks_override="None",prefix_cache_retention_interval="0",prefix_caching_hash_algo="sha256",prefix_match_unit="None",replayssm_buffer_len="16",skip_page_size_padded="None",sliding_window="None",swa_bounded_replay="True",use_kda_recoverssm="False",use_replayssm="False",user_specified_block_size="False"} 1.0
+# HELP http_requests_total Total number of requests by method, status and handler.
+# TYPE http_requests_total counter
+http_requests_total{handler="/v1/chat/completions",method="POST",status="2xx"} 1609.0
+# HELP http_requests_created Total number of requests by method, status and handler.
+# TYPE http_requests_created gauge
+http_requests_created{handler="/v1/chat/completions",method="POST",status="2xx"} 1.797932016933058e+09
+# HELP http_request_size_bytes Content length of incoming requests by handler. Only value of header is respected. Otherwise ignored. No percentile calculated. 
+# TYPE http_request_size_bytes summary
+http_request_size_bytes_count{handler="/v1/chat/completions"} 1609.0
+http_request_size_bytes_sum{handler="/v1/chat/completions"} 1.86294079e+08
+# HELP http_request_size_bytes_created Content length of incoming requests by handler. Only value of header is respected. Otherwise ignored. No percentile calculated. 
+# TYPE http_request_size_bytes_created gauge
+http_request_size_bytes_created{handler="/v1/chat/completions"} 1.79793201693308e+09
+# HELP http_response_size_bytes Content length of outgoing responses by handler. Only value of header is respected. Otherwise ignored. No percentile calculated. 
+# TYPE http_response_size_bytes summary
+http_response_size_bytes_count{handler="/v1/chat/completions"} 1609.0
+http_response_size_bytes_sum{handler="/v1/chat/completions"} 0.0
+# HELP http_response_size_bytes_created Content length of outgoing responses by handler. Only value of header is respected. Otherwise ignored. No percentile calculated. 
+# TYPE http_response_size_bytes_created gauge
+http_response_size_bytes_created{handler="/v1/chat/completions"} 1.797932016933107e+09
+# HELP http_request_duration_highr_seconds Latency with many buckets but no API specific labels. Made for more accurate percentile calculations. 
+# TYPE http_request_duration_highr_seconds histogram
+http_request_duration_highr_seconds_bucket{le="0.01"} 0.0
+http_request_duration_highr_seconds_bucket{le="0.025"} 0.0
+http_request_duration_highr_seconds_bucket{le="0.05"} 0.0
+http_request_duration_highr_seconds_bucket{le="0.075"} 0.0
+http_request_duration_highr_seconds_bucket{le="0.1"} 0.0
+http_request_duration_highr_seconds_bucket{le="0.25"} 0.0
+http_request_duration_highr_seconds_bucket{le="0.5"} 0.0
+http_request_duration_highr_seconds_bucket{le="0.75"} 0.0
+http_request_duration_highr_seconds_bucket{le="1.0"} 1.0
+http_request_duration_highr_seconds_bucket{le="1.5"} 21.0
+http_request_duration_highr_seconds_bucket{le="2.0"} 116.0
+http_request_duration_highr_seconds_bucket{le="2.5"} 284.0
+http_request_duration_highr_seconds_bucket{le="3.0"} 480.0
+http_request_duration_highr_seconds_bucket{le="3.5"} 640.0
+http_request_duration_highr_seconds_bucket{le="4.0"} 760.0
+http_request_duration_highr_seconds_bucket{le="4.5"} 852.0
+http_request_duration_highr_seconds_bucket{le="5.0"} 914.0
+http_request_duration_highr_seconds_bucket{le="7.5"} 1073.0
+http_request_duration_highr_seconds_bucket{le="10.0"} 1164.0
+http_request_duration_highr_seconds_bucket{le="30.0"} 1456.0
+http_request_duration_highr_seconds_bucket{le="60.0"} 1559.0
+http_request_duration_highr_seconds_bucket{le="+Inf"} 1609.0
+http_request_duration_highr_seconds_count 1609.0
+http_request_duration_highr_seconds_sum 19445.694740627892
+# HELP http_request_duration_highr_seconds_created Latency with many buckets but no API specific labels. Made for more accurate percentile calculations. 
+# TYPE http_request_duration_highr_seconds_created gauge
+http_request_duration_highr_seconds_created 1.7979320074428654e+09
+# HELP http_request_duration_seconds Latency with only few buckets by handler. Made to be only used if aggregation by handler is important. 
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{handler="/v1/chat/completions",le="0.1",method="POST"} 0.0
+http_request_duration_seconds_bucket{handler="/v1/chat/completions",le="0.5",method="POST"} 0.0
+http_request_duration_seconds_bucket{handler="/v1/chat/completions",le="1.0",method="POST"} 1.0
+http_request_duration_seconds_bucket{handler="/v1/chat/completions",le="+Inf",method="POST"} 1609.0
+http_request_duration_seconds_count{handler="/v1/chat/completions",method="POST"} 1609.0
+http_request_duration_seconds_sum{handler="/v1/chat/completions",method="POST"} 19445.694740627892
+# HELP http_request_duration_seconds_created Latency with only few buckets by handler. Made to be only used if aggregation by handler is important. 
+# TYPE http_request_duration_seconds_created gauge
+http_request_duration_seconds_created{handler="/v1/chat/completions",method="POST"} 1.797932016933136e+09
+# HELP vllm:request_render_duration_seconds Time spent rendering a request, including chat templating, tokenization, and multimodal preprocessing.
+# TYPE vllm:request_render_duration_seconds histogram
+vllm:request_render_duration_seconds_bucket{le="0.0001",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 0.0
+vllm:request_render_duration_seconds_bucket{le="0.00025",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 0.0
+vllm:request_render_duration_seconds_bucket{le="0.0005",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 0.0
+vllm:request_render_duration_seconds_bucket{le="0.001",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 0.0
+vllm:request_render_duration_seconds_bucket{le="0.0025",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 20.0
+vllm:request_render_duration_seconds_bucket{le="0.005",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 120.0
+vllm:request_render_duration_seconds_bucket{le="0.01",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 311.0
+vllm:request_render_duration_seconds_bucket{le="0.025",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 855.0
+vllm:request_render_duration_seconds_bucket{le="0.05",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 1359.0
+vllm:request_render_duration_seconds_bucket{le="0.1",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 1568.0
+vllm:request_render_duration_seconds_bucket{le="0.25",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 1609.0
+vllm:request_render_duration_seconds_bucket{le="0.5",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 1609.0
+vllm:request_render_duration_seconds_bucket{le="1.0",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 1609.0
+vllm:request_render_duration_seconds_bucket{le="2.5",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 1609.0
+vllm:request_render_duration_seconds_bucket{le="5.0",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 1609.0
+vllm:request_render_duration_seconds_bucket{le="10.0",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 1609.0
+vllm:request_render_duration_seconds_bucket{le="+Inf",model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 1609.0
+vllm:request_render_duration_seconds_count{model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 1609.0
+vllm:request_render_duration_seconds_sum{model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 47.74397388519719
+# HELP vllm:request_render_duration_seconds_created Time spent rendering a request, including chat templating, tokenization, and multimodal preprocessing.
+# TYPE vllm:request_render_duration_seconds_created gauge
+vllm:request_render_duration_seconds_created{model_name="/workspace/models/gpt-oss-120b",request_type="chat"} 1.7979320151283574e+09

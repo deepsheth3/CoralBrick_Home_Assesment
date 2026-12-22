@@ -1605,3 +1605,19 @@ Verification (no model): at 24 x 40K, v2 5-bit and K6V4: 3D (16 segments) vs 2D 
 - 09:32 UTC: c=16 Workload A on K6V4 started (last B5 step); then the queued 3D-threshold verification and c=24 run, which per the
   user's rule uses K6V4 (not a fail; 146 >= 143 and 29 >= 27).
 - Recall prompt by prompt: K6V4 packed vs 5-bit v2 lost 4, gained 6; vs K6V4 simulated lost 6, gained 2 (simulated 33 -> packed 29: the ~3-4-prompt simulation optimism seen before).
+
+### 2026-12-22 09:32-09:54 UTC: B5 c=16 on K6V4 (results/20261222-0932-vllm-k6v4-workloadA-c16/): aiperf exit 0, 2 error records of 1,577
+36/36 K6V4 lines, 0 server errors, KV 764,217.
+| c=16, box 3 | FP8 | 5-bit v2 | K6V4 |
+|---|---|---|---|
+| peak KV / prefix hit | 99.9% / 79.8% | 62.3% / 97.4% | 62.3% / 97.4% |
+| TTFT p50 / p90 / p99 (s) | 0.19 / 1.87 / 5.28 | 0.34 / 0.66 / 1.91 | 0.35 / 0.56 / 1.18 |
+| ITL p50 / p90 / p99 (ms) | 17.8 / 40.1 / 98.4 | 27.4 / 36.8 / 60.5 | 25.5 / 33.5 / 41.5 |
+| requests / output tok/s | 1,657 / 538 | 1,492 / 482 | 1,577 / 508 |
+| meeting both / goodput | 66.3% / 0.887 | 38.6% / 0.467 | 47.2% / 0.600 |
+| prefill / decode per request (s) | 0.41 / 11.03 | 0.29 / 12.46 | 0.22 / 11.80 |
+Prediction verdicts (B5 c=16: TTFT p90 0.6-0.8 s, ITL p50 26-30 / p90 35-40 ms, goodput 0.40-0.50): all falsified on the better
+side (0.56 s; 25.5 / 33.5 ms; 0.600). K6V4 reaches 95% of FP8's requests, 94% of its output tokens/s and 68% of its goodput on
+the same box, with lower tail latency on every percentile above the median and passing accuracy (146 / 29). Why K6V4 decodes
+faster than 5-bit v2 is not measured (B4's timing section did not run); one candidate: V's 4-bit groups are single 32-bit words.
+- 09:54 UTC: B5 complete. Queued step started: 3D-threshold build installed (sha256 OK), 24 x 40K verification, then c=24 on K6V4.
