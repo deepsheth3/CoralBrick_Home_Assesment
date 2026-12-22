@@ -1645,3 +1645,10 @@ faster than 5-bit v2 is not measured (B4's timing section did not run); one cand
   because sessions advance further than in the unfixed run; its ITL tail (p90 79.9, p99 247 ms) is the weak point (not
   diagnosed; mixed prefill + decode batches run on the 2D path). Not a like-for-like codec comparison with the unfixed run
   (5-bit vs K6V4 and fix vs no fix changed together, as the user's rule chose the codec).
+
+### 2026-12-22 10:21 UTC: Wrap-up (Mac only; GPU idle since 10:19 UTC)
+- README rewritten from the final numbers: K6V4 as the headline codec (packed, box 3: 146 / 29 PASS, 764,217 tokens); same-box
+  FP8 comparison at 16 and 24 sessions; In Coral's terms table (K6V4 vs FP8, box 3); accuracy table with K6V4 packed row;
+  probe table with K6V4; load scorecard for every load run with box and session columns; pass-rule verdicts; ship readiness
+  (closer, not yet; FP8 today); what is left. Every number labelled with its box, measured or simulated.
+- prompts/PROMPTS.md regenerated (scripts/make_prompts_md.py): 77 prompts through tonight.
