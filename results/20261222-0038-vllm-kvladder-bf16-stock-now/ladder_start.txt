@@ -1,0 +1,6 @@
+label=bf16-stock-now flags= startup_s=116 healthy=1
+(EngineCore pid=41431) INFO 12-22 00:39:52 [utils.py:415]   attention |    36 | FLASH_ATTN                                        | model.layers.[0-35].attn.attn
+(EngineCore pid=41431) INFO 12-22 00:39:54 [gpu_worker.py:866] Available KV cache memory: 14.06 GiB
+(EngineCore pid=41431) INFO 12-22 00:40:33 [kv_cache_utils.py:1218] GPU KV cache size: 256,348 tokens, Maximum concurrency for 131,072 tokens per request: 1.96x
+(EngineCore pid=41431) INFO 12-22 00:40:33 [extensible_kv_cache.py:546] Extended KV cache to 4512 blocks (9.91 GiB).
+gpu_mem_after_MiB=0

@@ -612,3 +612,32 @@ Billing clock = instance wall-clock (GPU is rented whether idle or not). Elapsed
 - Hypothesis 2 (testing next): the 4 calibration prompts ran first and share system/tool prefixes with the test sessions, so
   the test requests reused prefix-cache KV computed inside different batches (MoE per-expert batching changes low-order bits),
   which greedy decoding amplifies. BF16 runs 1 and 3 had no such warm-up. Test: fresh identity server, long-context set only.
+
+### 2026-12-22 00:38-00:42 UTC: Identity check resolved (results/20261222-0034-...-omni-identity-fresh, 20261222-0038-...-bf16-stock-now)
+- Fresh identity server (no calibration warm-up), long-context set: 7/40 vs BF16 run 1 -> hypothesis 2 (cache warm-up) falsified.
+- Stock BF16 now (ORIGINAL flash_attn.py restored, sha256 verified OK): vs fresh identity 40/40 exact (hook changes nothing);
+  vs BF16 run 1 7/40, vs run 3 8/40; vs run A identity (with warm-up) 15/40.
+- Verdict: the identity hook is exact. A stock BF16 server on this box no longer reproduces the 20:03/20:53 long-context
+  outputs: some persistent state changed after 20:53 UTC (cause not identified; same compile artifact cf592ac6...).
+  Consequence: every long-context exact-match number measured against BF16 run 1 after 20:53 (FP8 4/40, Triton control 6/40,
+  int4 1/40, fp8 + skip-SWA 4/40) may be confounded by this drift. HumanEval+ and recall are unaffected (fixed answers).
+  Codec runs below report long-context agreement vs today's stock run (bf16-stock-now) and, for continuity, vs run 1.
+- Patch re-applied from the saved original; resulting diff identical to patches/flash_attn.py.diff.
+
+### 2026-12-22 00:44 UTC: Offline sweep (results/omni_sweep/: sweep_summary.md, per_layer.md, sweep_rows.json)
+- Batched Lloyd-Max == repo LloydMaxCalibrator on a check sample (max diff 1.7e-6). Codebooks: repo granularity (per head,
+  pooled over layers and K/V, 2M values per head) and per layer (per layer, K/V, head), 16 and 32 centroids.
+- 40 rows (2 granularities x 5 variants x outlier on/off x N in {0, 4}); score = mean over layers of (key IP rel err +
+  sqrt(value rel MSE)) / 2. Outlier fraction (> 4 x layer median norm): keys 3.39% mean (max 22.7%), values 0.0004%.
+- omni_repo (repo granularity, lm4 + QJL both, no fixes): 5.50 bits/elem, key IP err 0.178, value MSE 0.0354, score 0.174.
+- omni_best (rule: N=4 protected, avg bits < 5.5, lowest score): per-layer codebooks, lm4, QJL none, outlier off, protect
+  [16, 19, 21, 35]: 5.333 bits/elem, key IP err 0.071, value MSE 0.0097, score 0.082. Every QJL combination with N=4 is
+  >= 6.0 bits (QJL is +1.5 bits/elem at head_dim 64), so none is eligible.
+- Note: per-layer lm5 with N=0 (5.0 bits) has a lower score (0.050) but is not eligible under the N=4 rule.
+- int4_uniform (vLLM mirror) per-layer ranking, worst first: 21, 16, 19, 25, 35 (0.1277, 0.1248, 0.1204, 0.1140, 0.1137);
+  mean key IP err 0.0815, value MSE 0.0083. Run F protects 21, 16, 19, 25 (3 of 4 shared with omni_best).
+
+### 2026-12-22 00:46 UTC: Run B hypothesis (logged before the run): omni_best
+- Config: results/omni_sweep/cfg_omni_best.json (OMNI_KV_MODE=omni). Bits 5.333/elem -> computed capacity 16/5.333 = 3.0x BF16.
+- Hypothesis: omni_best PASSES (HumanEval+ base >= 146 and recall v2 >= 28/40). FAIL = base <= 140 or recall <= 22/40;
+  otherwise PARTIAL.
