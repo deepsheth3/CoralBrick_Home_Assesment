@@ -1,0 +1,5 @@
+| shape | path | ms per call |
+|---|---|---|
+| 16 x 40K decode | 3D (16 segments) | 0.849 |
+| 24 x 40K decode | 3D (16 segments) | 1.216 |
+| 24 x 40K decode | 2D (no segments) | 2.367 |

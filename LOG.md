@@ -1552,3 +1552,18 @@ model with the gpu_v2_s2.py harness at 24 sequences (2D vs 3D).
 - (3) timing: not run (the script exits at the gate). GPU idle since 08:59:42 UTC.
 - B4 prediction verdicts: switch unset 0 differ: confirmed; code mismatches 0: confirmed; own math <= 1%: falsified by 0.0001 in
   prefill (decode 0.79%, mixed 0.63% confirmed); vs exact about as v2: confirmed (5.8% / 14.7% vs v2 7.3% / 21.9%).
+
+### 2026-12-22 ~09:15 UTC: User decision after B4: (1) c=24 decode check, then (2) B5 anyway
+- (1) Prediction: per decode step at 40K, v2 in the 2D path (no segments; what vLLM uses for batches of > 16 sequences) is >= 3x
+  slower than 3D with 16 segments at 24 x 40K, and 24 x 40K 3D costs ~1.5x 16 x 40K 3D. If so, the c=24 decode slowdown comes
+  from the 16-sequence threshold, not the cache. scripts/lm5/k6v4/c24_decode_check.py.
+- (2) GATE OVERRIDE (user): B4's own-math gate was missed by 0.01 points (prefill 1.01% vs 1%). The user overrode it because
+  packing is exact and 1.01% is within the reference's rounding noise (the 5-bit v2 path scored 0.94-1.03% on the same kind of
+  test). B5 runs with all its gates (decode at 92K >= 70 tok/s; accuracy fail = base <= 140 or recall <= 22).
+- (1) result, 09:19 UTC (results/lm5_v2/c24_decode_check.log; installed v2 kernel, 5-bit bf16, tile 64 / 4 warps, ms per layer call):
+  16 x 40K 3D (16 segments) 0.849; 24 x 40K 3D (16 segments) 1.216; 24 x 40K 2D (no segments, what vLLM uses above 16 sequences)
+  2.367. Prediction: 2D >= 3x slower falsified (1.95x); 24 vs 16 sequences in 3D ~1.5x confirmed (1.43x). Over the 18
+  full-attention layers the 2D switch adds ~27 ms per decode step vs c=16 (18 x (2.367 - 0.849)); the measured ITL p50 rose
+  25.6 ms (27.4 -> 53.0). Estimate, not measured: with 3D allowed at 24 sequences, ITL p50 ~34 ms. Supports the hypothesis that
+  the c=24 decode slowdown is vLLM's 16-sequence threshold for the segmented path (seq_threshold_3D), not the cache.
+- (2) 09:20 UTC: B5 chain started (scripts/lm5/k6v4/chain_k6v4.sh) on the installed K6V4 build.
